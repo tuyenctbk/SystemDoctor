@@ -1,62 +1,97 @@
 package com.example
 
+import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.PeriodicWorkRequestBuilder
-import androidx.work.WorkManager
-import com.example.data.OptimizationWorker
-import java.util.concurrent.TimeUnit
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import com.example.data.BillingFeedbackEvent
+import com.example.data.DonationPromptTrigger
+import com.example.data.OptimizationWorker
+import com.example.data.findActivity
+import com.example.model.formatByteSize
+import com.example.ui.components.DonationDialog
 import com.example.ui.components.HeaderWidget
+import com.example.ui.components.MilestoneCelebrationDialog
 import com.example.ui.components.SystemDoctorBottomBar
+import com.example.ui.components.SystemDoctorNavigationRail
 import com.example.ui.screens.AppManagerScreen
 import com.example.ui.screens.ColorCycleOverlay
 import com.example.ui.screens.DashboardScreen
 import com.example.ui.screens.DeadPixelTestOverlay
 import com.example.ui.screens.DiagnosticsLabScreen
+import com.example.ui.screens.OnboardingScreen
+import com.example.ui.screens.SplashScreen
 import com.example.ui.screens.StorageHunterScreen
 import com.example.ui.screens.StrobeRepairOverlay
-import com.example.ui.screens.OnboardingScreen
+import com.example.ui.theme.CyanPrimary
 import com.example.ui.theme.DeepBackground
 import com.example.ui.theme.MyApplicationTheme
-import com.example.ui.theme.isAppDarkMode
-import android.content.Context
+import com.example.ui.theme.SurfaceElevated
+import com.example.ui.theme.TextPrimary
 import com.example.viewmodel.SystemViewModel
+import kotlinx.coroutines.launch
+import java.util.concurrent.TimeUnit
 
 enum class DocTab {
     DASHBOARD,
     STORAGE_HUNTER,
     APP_MANAGER,
     DIAGNOSTICS
+}
+
+private enum class AppLaunchStage {
+    SPLASH,
+    ONBOARDING,
+    MAIN
 }
 
 class MainActivity : ComponentActivity() {
@@ -67,53 +102,112 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         try {
-            val workRequest = PeriodicWorkRequestBuilder<OptimizationWorker>(
-                1, TimeUnit.HOURS
-            ).build()
-            WorkManager.getInstance(applicationContext).enqueueUniquePeriodicWork(
-                "system_doctor_periodic_opt",
-                ExistingPeriodicWorkPolicy.KEEP,
-                workRequest
-            )
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
+            val prefs = getSharedPreferences("system_doctor_prefs", Context.MODE_PRIVATE)
+            val wm = WorkManager.getInstance(applicationContext)
+            if (prefs.getBoolean("auto_optimize_on_boot", true)) {
+                val workRequest = PeriodicWorkRequestBuilder<OptimizationWorker>(
+                    1, TimeUnit.HOURS
+                ).build()
+                wm.enqueueUniquePeriodicWork(
+                    SystemViewModel.PERIODIC_OPT_WORK_NAME,
+                    ExistingPeriodicWorkPolicy.KEEP,
+                    workRequest
+                )
+            } else {
+                wm.cancelUniqueWork(SystemViewModel.PERIODIC_OPT_WORK_NAME)
+            }
+        } catch (_: Exception) { }
 
         setContent {
-            MyApplicationTheme {
-                SystemDoctorApp(viewModel)
+            MyApplicationTheme(darkTheme = viewModel.isDarkMode) {
+                SystemDoctorRoot(viewModel = viewModel, activity = this@MainActivity)
             }
         }
     }
 }
 
 @Composable
-fun SystemDoctorApp(viewModel: SystemViewModel) {
+fun SystemDoctorRoot(viewModel: SystemViewModel, activity: Activity? = null) {
     val context = LocalContext.current
-    var onboardingCompleted by remember {
-        mutableStateOf(
-            context.getSharedPreferences("system_doctor_prefs", Context.MODE_PRIVATE)
-                .getBoolean("onboarding_completed", false)
-        )
+    val prefs = remember { context.getSharedPreferences("system_doctor_prefs", Context.MODE_PRIVATE) }
+    var launchStage by remember { mutableStateOf(AppLaunchStage.SPLASH) }
+
+    AnimatedContent(
+        targetState = launchStage,
+        transitionSpec = {
+            fadeIn(tween(380)) togetherWith fadeOut(tween(260))
+        },
+        label = "AppLaunchStageTransition"
+    ) { stage ->
+        when (stage) {
+            AppLaunchStage.SPLASH -> {
+                SplashScreen(
+                    onSplashFinished = {
+                        val completed = prefs.getBoolean("onboarding_completed", false)
+                        launchStage = if (completed) AppLaunchStage.MAIN else AppLaunchStage.ONBOARDING
+                    }
+                )
+            }
+            AppLaunchStage.ONBOARDING -> {
+                OnboardingScreen(
+                    onFinished = {
+                        prefs.edit().putBoolean("onboarding_completed", true).apply()
+                        launchStage = AppLaunchStage.MAIN
+                    }
+                )
+            }
+            AppLaunchStage.MAIN -> {
+                SystemDoctorApp(viewModel = viewModel, activity = activity)
+            }
+        }
+    }
+}
+
+@Composable
+fun SystemDoctorApp(viewModel: SystemViewModel, activity: Activity? = null) {
+    val context = LocalContext.current
+    val resolvedActivity = remember(activity, context) { activity ?: context.findActivity() }
+    val coroutineScope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    fun showFeedback(message: String) {
+        coroutineScope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar(message = message, duration = SnackbarDuration.Short)
+        }
     }
 
-    if (!onboardingCompleted) {
-        OnboardingScreen(
-            onFinished = {
-                onboardingCompleted = true
-                context.getSharedPreferences("system_doctor_prefs", Context.MODE_PRIVATE)
-                    .edit()
-                    .putBoolean("onboarding_completed", true)
-                    .apply()
+    // Request POST_NOTIFICATIONS cleanly once on Android 13+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { /* Gracefully continue whether granted or denied */ }
+
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                val prefs = context.getSharedPreferences("system_doctor_prefs", Context.MODE_PRIVATE)
+                if (!prefs.getBoolean("notif_permission_prompted", false)) {
+                    prefs.edit().putBoolean("notif_permission_prompted", true).apply()
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
             }
-        )
-        return
+        }
     }
 
     var currentTab by remember { mutableStateOf(DocTab.DASHBOARD) }
 
-    // State flows from ViewModel
+    // Return to Dashboard on Back press from secondary tabs
+    BackHandler(enabled = currentTab != DocTab.DASHBOARD) {
+        currentTab = DocTab.DASHBOARD
+    }
+
+    // Collect ViewModel state flows
     val storageInfo by viewModel.storageInfo.collectAsStateWithLifecycle()
+    val storageAnalyzerState by viewModel.storageAnalyzerState.collectAsStateWithLifecycle()
     val memoryInfo by viewModel.memoryInfo.collectAsStateWithLifecycle()
     val cpuInfo by viewModel.cpuInfo.collectAsStateWithLifecycle()
     val connectionInfo by viewModel.connectionInfo.collectAsStateWithLifecycle()
@@ -126,12 +220,59 @@ fun SystemDoctorApp(viewModel: SystemViewModel) {
     val displayStats by viewModel.displayStats.collectAsStateWithLifecycle()
     val permissionAudits by viewModel.permissionAudits.collectAsStateWithLifecycle()
     val scanResult by viewModel.scanResult.collectAsStateWithLifecycle()
+    val hardwareDiagnostic by viewModel.hardwareDiagnostic.collectAsStateWithLifecycle()
+    val batteryHealth by viewModel.batteryHealth.collectAsStateWithLifecycle()
+    val networkDiagnostic by viewModel.networkDiagnostic.collectAsStateWithLifecycle()
+    val billingState by viewModel.billingState.collectAsStateWithLifecycle()
+    val donationEngagement by viewModel.donationEngagement.collectAsStateWithLifecycle()
 
-    // Activity launcher for app uninstalls
-    val uninstallLauncher = rememberLauncherForActivityResult(
+    var showDonationDialog by remember { mutableStateOf(false) }
+
+    DisposableEffect(resolvedActivity) {
+        if (resolvedActivity != null) {
+            viewModel.bindBillingActivity(resolvedActivity)
+        }
+        onDispose {
+            if (resolvedActivity != null) {
+                viewModel.unbindBillingActivity(resolvedActivity)
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.billingEvents.collect { event ->
+            when (event) {
+                is BillingFeedbackEvent.Success -> {
+                    showDonationDialog = false
+                    showFeedback(event.message)
+                }
+                is BillingFeedbackEvent.Info -> {
+                    showFeedback(event.message)
+                }
+            }
+        }
+    }
+
+    // Sequential batch uninstall queue so multiple uninstall prompts run one-by-one reliably
+    val pendingUninstallQueue = remember { ArrayDeque<Intent>() }
+    var pendingUninstallTick by remember { mutableIntStateOf(0) }
+    val sequentialUninstallLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) {
         viewModel.refreshAllMetrics()
+        if (pendingUninstallQueue.isNotEmpty()) {
+            pendingUninstallTick++
+        }
+    }
+    LaunchedEffect(pendingUninstallTick) {
+        if (pendingUninstallTick > 0) {
+            val next = pendingUninstallQueue.removeFirstOrNull()
+            if (next != null) {
+                try {
+                    sequentialUninstallLauncher.launch(next)
+                } catch (_: Exception) { }
+            }
+        }
     }
 
     // Fullscreen diagnostic overlays
@@ -157,144 +298,234 @@ fun SystemDoctorApp(viewModel: SystemViewModel) {
         return
     }
 
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        containerColor = DeepBackground,
-        bottomBar = {
-            SystemDoctorBottomBar(
-                currentTab = currentTab,
-                onTabSelected = { currentTab = it }
-            )
-        }
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .background(DeepBackground)
-        ) {
-            // Header with remote info & refresh action
-            Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                HeaderWidget(
-                    remoteInfo = remoteBattery,
-                    onRefresh = { viewModel.refreshAllMetrics() }
-                )
-            }
+    BoxWithConstraints(modifier = Modifier.fillMaxSize().background(DeepBackground)) {
+        val useNavigationRail = maxWidth >= 720.dp
 
-            // Tab Content with smooth animated transitions
-            Box(
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = DeepBackground,
+            contentWindowInsets = WindowInsets.safeDrawing,
+            snackbarHost = {
+                SnackbarHost(hostState = snackbarHostState) { data ->
+                    Snackbar(
+                        snackbarData = data,
+                        containerColor = SurfaceElevated,
+                        contentColor = TextPrimary,
+                        actionColor = CyanPrimary,
+                        shape = RoundedCornerShape(14.dp)
+                    )
+                }
+            },
+            bottomBar = {
+                if (!useNavigationRail) {
+                    SystemDoctorBottomBar(
+                        currentTab = currentTab,
+                        onTabSelected = { currentTab = it }
+                    )
+                }
+            }
+        ) { innerPadding ->
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .background(DeepBackground)
             ) {
-                AnimatedContent(
-                    targetState = currentTab,
-                    transitionSpec = {
-                        fadeIn(animationSpec = tween(250)) togetherWith fadeOut(animationSpec = tween(150))
-                    },
-                    label = "TabContentTransition"
-                ) { targetTab ->
-                    when (targetTab) {
-                        DocTab.DASHBOARD -> {
-                            DashboardScreen(
-                                storageInfo = storageInfo,
-                                memoryInfo = memoryInfo,
-                                cpuInfo = cpuInfo,
-                                networkInfo = connectionInfo,
-                                remoteInfo = remoteBattery,
-                                displayStats = displayStats,
-                                scanResult = scanResult,
-                                onStartScan = { viewModel.startQuickScan() },
-                                onResetScan = { viewModel.resetQuickScan() },
-                                onPurgeCache = {
-                                    viewModel.clearCacheAndGhostFiles()
-                                    Toast.makeText(context, context.getString(R.string.toast_cache_cleaned), Toast.LENGTH_SHORT).show()
-                                },
-                                onQuickOptimize = {
-                                    viewModel.runPerformanceOptimizer()
-                                    Toast.makeText(context, context.getString(R.string.toast_memory_reclaimed), Toast.LENGTH_SHORT).show()
-                                },
-                                onQuickScan = {
-                                    viewModel.startQuickScan()
+                if (useNavigationRail) {
+                    SystemDoctorNavigationRail(
+                        currentTab = currentTab,
+                        onTabSelected = { currentTab = it }
+                    )
+                }
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize()
+                ) {
+                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                        HeaderWidget(
+                            remoteInfo = remoteBattery,
+                            isSupporter = billingState.isSupporter || donationEngagement.isSupporter,
+                            onOpenDonate = { showDonationDialog = true },
+                            onRefresh = {
+                                viewModel.refreshAllMetrics()
+                                showFeedback(context.getString(R.string.toast_metrics_refreshed))
+                            }
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                    ) {
+                        AnimatedContent(
+                            targetState = currentTab,
+                            transitionSpec = {
+                                (fadeIn(tween(240)) + slideInVertically(tween(240)) { it / 28 }) togetherWith
+                                    fadeOut(tween(150))
+                            },
+                            label = "TabContentTransition"
+                        ) { targetTab ->
+                            when (targetTab) {
+                                DocTab.DASHBOARD -> {
+                                    DashboardScreen(
+                                        storageInfo = storageInfo,
+                                        memoryInfo = memoryInfo,
+                                        cpuInfo = cpuInfo,
+                                        networkInfo = connectionInfo,
+                                        remoteInfo = remoteBattery,
+                                        displayStats = displayStats,
+                                        scanResult = scanResult,
+                                        onStartScan = { viewModel.startQuickScan() },
+                                        onResetScan = { viewModel.resetQuickScan() },
+                                        onOpenStorageAnalyzer = {
+                                            currentTab = DocTab.STORAGE_HUNTER
+                                            if (!storageAnalyzerState.hasCompletedScan) {
+                                                viewModel.runStorageAnalyzerScan()
+                                            }
+                                        },
+                                        onQuickOptimize = {
+                                            viewModel.runPerformanceOptimizer()
+                                            showFeedback(context.getString(R.string.toast_memory_reclaimed))
+                                        },
+                                        showSupportBanner = donationEngagement.showHomeBanner,
+                                        showPostOpSupport = donationEngagement.showPostOperationCard,
+                                        onOpenDonate = { showDonationDialog = true },
+                                        onDismissSupportBanner = { viewModel.dismissHomeSupportBanner() }
+                                    )
                                 }
-                            )
-                        }
-                        DocTab.STORAGE_HUNTER -> {
-                            StorageHunterScreen(
-                                storageInfo = storageInfo,
-                                cacheDirectories = cacheDirectories,
-                                largeFiles = largeFiles,
-                                onPurgeCache = {
-                                    viewModel.clearCacheAndGhostFiles()
-                                    Toast.makeText(context, context.getString(R.string.toast_ghost_cleared), Toast.LENGTH_SHORT).show()
-                                },
-                                onClearDirectory = { dir ->
-                                    viewModel.clearCacheDirectory(dir)
-                                    Toast.makeText(context, context.getString(R.string.toast_dir_cleared), Toast.LENGTH_SHORT).show()
-                                },
-                                onDeleteFile = { file ->
-                                    viewModel.removeLargeFile(file)
-                                    Toast.makeText(context, "${file.fileName} ${context.getString(R.string.toast_file_purged)}", Toast.LENGTH_SHORT).show()
+
+                                DocTab.STORAGE_HUNTER -> {
+                                    StorageHunterScreen(
+                                        storageInfo = storageInfo,
+                                        analyzerState = storageAnalyzerState,
+                                        cacheDirectories = cacheDirectories,
+                                        largeFiles = largeFiles,
+                                        onScanStorage = { viewModel.runStorageAnalyzerScan() },
+                                        onPurgeCache = {
+                                            val freed = viewModel.clearCacheAndGhostFiles()
+                                            if (freed > 0L) {
+                                                showFeedback(
+                                                    context.getString(
+                                                        R.string.toast_reclaimed_format,
+                                                        formatByteSize(freed)
+                                                    )
+                                                )
+                                            } else {
+                                                showFeedback(context.getString(R.string.storage_analyzer_nothing_to_clear))
+                                            }
+                                        },
+                                        onSelectFilter = { viewModel.setStorageFilter(it) },
+                                        onDismissReclaimed = { viewModel.dismissReclaimedBanner() },
+                                        onClearDirectory = { dir ->
+                                            viewModel.clearCacheDirectory(dir)
+                                            showFeedback(context.getString(R.string.toast_dir_cleared))
+                                        },
+                                        onDeleteFile = { file ->
+                                            viewModel.removeLargeFile(file)
+                                            showFeedback(context.getString(R.string.toast_file_purged_format, file.fileName))
+                                        },
+                                        showPostOpSupport = donationEngagement.showPostOperationCard,
+                                        onOpenDonate = { showDonationDialog = true }
+                                    )
                                 }
-                            )
-                        }
-                        DocTab.APP_MANAGER -> {
-                            AppManagerScreen(
-                                installedApps = installedApps,
-                                selectedCount = viewModel.selectedAppCount,
-                                memoryInfo = memoryInfo,
-                                optimizationResult = optimizationResult,
-                                currentSortType = viewModel.currentSortType,
-                                onSortTypeChange = { viewModel.setSortType(it) },
-                                onOptimizeMemory = {
-                                    viewModel.runPerformanceOptimizer()
-                                    Toast.makeText(context, context.getString(R.string.toast_memory_reclaimed), Toast.LENGTH_SHORT).show()
-                                },
-                                onToggleApp = { viewModel.toggleAppSelection(it) },
-                                onHibernate = { app ->
-                                    viewModel.hibernateApp(app.packageName)
-                                    Toast.makeText(context, context.getString(R.string.toast_hibernated), Toast.LENGTH_SHORT).show()
-                                },
-                                onUninstallBatch = {
-                                    val intents = viewModel.getUninstallIntentsForSelected()
-                                    if (intents.isEmpty()) {
-                                        Toast.makeText(context, context.getString(R.string.toast_select_app_limit), Toast.LENGTH_SHORT).show()
-                                    } else {
-                                        intents.forEach { intent ->
-                                            try {
-                                                uninstallLauncher.launch(intent)
-                                            } catch (e: Exception) {
-                                                // Safe fallback
+
+                                DocTab.APP_MANAGER -> {
+                                    AppManagerScreen(
+                                        installedApps = installedApps,
+                                        selectedCount = viewModel.selectedAppCount,
+                                        memoryInfo = memoryInfo,
+                                        optimizationResult = optimizationResult,
+                                        currentSortType = viewModel.currentSortType,
+                                        onSortTypeChange = { viewModel.setSortType(it) },
+                                        onOptimizeMemory = {
+                                            viewModel.runPerformanceOptimizer()
+                                            showFeedback(context.getString(R.string.toast_memory_reclaimed))
+                                        },
+                                        onToggleApp = { viewModel.toggleAppSelection(it) },
+                                        onHibernate = { app ->
+                                            viewModel.hibernateApp(app.packageName)
+                                            showFeedback(context.getString(R.string.toast_hibernated))
+                                        },
+                                        onUninstallBatch = {
+                                            val intents = viewModel.getUninstallIntentsForSelected()
+                                            if (intents.isEmpty()) {
+                                                showFeedback(context.getString(R.string.toast_select_app_limit))
+                                            } else {
+                                                pendingUninstallQueue.clear()
+                                                pendingUninstallQueue.addAll(intents)
+                                                pendingUninstallTick++
                                             }
                                         }
-                                    }
+                                    )
                                 }
-                            )
-                        }
-                        DocTab.DIAGNOSTICS -> {
-                            DiagnosticsLabScreen(
-                                displayStats = displayStats,
-                                connectionInfo = connectionInfo,
-                                isMeasuringNetwork = isMeasuringNetwork,
-                                permissionAudits = permissionAudits,
-                                autoOptimize = viewModel.autoOptimizeOnBoot,
-                                isDarkMode = isAppDarkMode,
-                                onToggleAutoOptimize = { viewModel.toggleAutoOptimize() },
-                                onToggleDarkMode = { isAppDarkMode = !isAppDarkMode },
-                                onRunPingTest = { viewModel.runNetworkPingTest() },
-                                onTriggerPixelTest = { colorIdx -> activePixelTestIndex = colorIdx },
-                                onTriggerStrobe = { activeStrobeOverlay = true },
-                                onTriggerColorCycle = { activeColorCycle = true },
-                                onRevokePermission = { pkg ->
-                                    viewModel.hibernateApp(pkg)
-                                    Toast.makeText(context, context.getString(R.string.toast_revoke_permission), Toast.LENGTH_SHORT).show()
+
+                                DocTab.DIAGNOSTICS -> {
+                                    DiagnosticsLabScreen(
+                                        hardwareReport = hardwareDiagnostic,
+                                        batteryHealth = batteryHealth,
+                                        networkReport = networkDiagnostic,
+                                        displayStats = displayStats,
+                                        permissionAudits = permissionAudits,
+                                        autoOptimize = viewModel.autoOptimizeOnBoot,
+                                        isDarkMode = viewModel.isDarkMode,
+                                        isSupporter = billingState.isSupporter || donationEngagement.isSupporter,
+                                        onRunHardwareDiagnostic = {
+                                            viewModel.runHardwareDiagnostic {
+                                                showFeedback(context.getString(R.string.toast_hw_diag_complete))
+                                            }
+                                        },
+                                        onRefreshBatteryHealth = {
+                                            viewModel.refreshBatteryHealth()
+                                            showFeedback(context.getString(R.string.toast_bat_health_refreshed))
+                                        },
+                                        onRunNetworkDiagnostic = {
+                                            viewModel.runNetworkDiagnostic {
+                                                showFeedback(context.getString(R.string.toast_net_diag_complete))
+                                            }
+                                        },
+                                        onOpenDonate = { showDonationDialog = true },
+                                        onToggleAutoOptimize = { viewModel.toggleAutoOptimize() },
+                                        onToggleDarkMode = { viewModel.toggleDarkMode() },
+                                        onTriggerPixelTest = { colorIdx -> activePixelTestIndex = colorIdx },
+                                        onTriggerStrobe = { activeStrobeOverlay = true },
+                                        onTriggerColorCycle = { activeColorCycle = true },
+                                        onRevokePermission = { pkg ->
+                                            viewModel.hibernateApp(pkg)
+                                            showFeedback(context.getString(R.string.toast_revoke_permission))
+                                        }
+                                    )
                                 }
-                            )
+                            }
                         }
                     }
                 }
             }
+        }
+
+        // Multi-Channel Donation Dialog (Google Play Billing via verified MainActivity session, PayPal + QR, Ko-fi + QR)
+        if (showDonationDialog) {
+            DonationDialog(
+                billingState = billingState,
+                onSelectPlayTier = { tier -> viewModel.launchPlayDonation(resolvedActivity ?: context, tier) },
+                onFeedback = { msg -> showFeedback(msg) },
+                onDismiss = { showDonationDialog = false }
+            )
+        }
+
+        // Non-intrusive Milestone / Value Realization Celebration Dialog
+        if (!showDonationDialog && donationEngagement.activePromptTrigger != DonationPromptTrigger.None) {
+            MilestoneCelebrationDialog(
+                trigger = donationEngagement.activePromptTrigger,
+                onSupportNow = {
+                    viewModel.dismissMilestonePrompt()
+                    showDonationDialog = true
+                },
+                onDismiss = { viewModel.dismissMilestonePrompt() }
+            )
         }
     }
 }

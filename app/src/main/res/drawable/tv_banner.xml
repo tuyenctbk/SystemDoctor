@@ -6,14 +6,14 @@
     android:viewportWidth="320"
     android:viewportHeight="180">
 
-    <!-- 1. Deep Space Tech Background -->
+    <!-- 1. Deep Obsidian Tech Background -->
     <path
-        android:fillColor="#070B14"
+        android:fillColor="#091126"
         android:pathData="M0,0h320v180h-320z" />
 
     <!-- 2. Radial Glow Canvas Overlay -->
     <path
-        android:fillColor="#0E172A"
+        android:fillColor="#0E1A33"
         android:pathData="M30,0h260c16.56,0 30,13.44 30,30v120c0,16.56 -13.44,30 -30,30h-260c-16.56,0 -30,-13.44 -30,-30v-120c0,-16.56 13.44,-30 30,-30z" />
 
     <!-- 3. Cybernetic Grid Mesh Lines -->

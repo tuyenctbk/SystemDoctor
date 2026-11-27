@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,13 +22,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SearchOff
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -38,7 +44,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -48,6 +53,8 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.model.AppInfo
 import com.example.model.MemoryInfo
+import com.example.model.PerformanceOptimizationResult
+import com.example.model.formatByteSize
 import com.example.ui.components.tvClickable
 import com.example.ui.components.tvFocusable
 import com.example.ui.theme.CardBorderNavy
@@ -55,14 +62,15 @@ import com.example.ui.theme.CriticalRed
 import com.example.ui.theme.CyanPrimary
 import com.example.ui.theme.DeepBackground
 import com.example.ui.theme.HealthyGreen
-import com.example.ui.theme.PureWhite
+import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.MedicalGlowBlue
+import com.example.ui.theme.OnAccentContent
+import com.example.ui.theme.OnDangerWhite
+import com.example.ui.theme.SurfaceElevated
 import com.example.ui.theme.SurfaceNavy
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import com.example.viewmodel.SystemViewModel
-
-import androidx.compose.material.icons.filled.Speed
-import com.example.model.PerformanceOptimizationResult
 
 @Composable
 fun AppManagerScreen(
@@ -79,47 +87,70 @@ fun AppManagerScreen(
 ) {
     var searchFilter by remember { mutableStateOf("") }
     val filteredApps = remember(installedApps, searchFilter) {
-        installedApps.filter {
+        if (searchFilter.isBlank()) installedApps
+        else installedApps.filter {
             it.appLabel.contains(searchFilter, ignoreCase = true) ||
-                    it.packageName.contains(searchFilter, ignoreCase = true)
+                it.packageName.contains(searchFilter, ignoreCase = true)
         }
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // PERFORMANCE OPTIMIZER HERO CARD
+        // Performance Optimizer Hero Card
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 12.dp)
-                .tvFocusable(shape = RoundedCornerShape(20.dp)),
+                .padding(bottom = 12.dp),
             colors = CardDefaults.cardColors(containerColor = SurfaceNavy),
+            shape = RoundedCornerShape(20.dp),
             border = BorderStroke(1.dp, CardBorderNavy)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(14.dp),
+                    .padding(16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(imageVector = Icons.Default.Speed, contentDescription = null, tint = CyanPrimary, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Icon(
+                            imageVector = Icons.Default.Speed,
+                            contentDescription = null,
+                            tint = CyanPrimary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = stringResource(R.string.perf_optimizer_title),
-                            color = CyanPrimary,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 1.sp
+                            style = MaterialTheme.typography.labelLarge,
+                            color = CyanPrimary
                         )
                     }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = if (optimizationResult.hasCompleted) {
+                            stringResource(
+                                R.string.perf_optimizer_summary_format,
+                                optimizationResult.stoppedProcessCount,
+                                formatByteSize(optimizationResult.reclaimedRamBytes)
+                            )
+                        } else {
+                            stringResource(R.string.perf_optimizer_desc)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (optimizationResult.hasCompleted) HealthyGreen else TextSecondary
+                    )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = if (optimizationResult.summaryText.isNotEmpty()) optimizationResult.summaryText else stringResource(R.string.perf_optimizer_desc),
-                        color = if (optimizationResult.summaryText.isNotEmpty()) HealthyGreen else TextSecondary,
-                        fontSize = 9.sp,
-                        fontWeight = if (optimizationResult.summaryText.isNotEmpty()) FontWeight.Bold else FontWeight.Normal
+                        text = stringResource(
+                            R.string.app_manager_ram_tasks_format,
+                            formatByteSize(memoryInfo.safeUsedBytes),
+                            formatByteSize(memoryInfo.totalBytes),
+                            memoryInfo.activeProcessCount
+                        ),
+                        fontFamily = JetBrainsMonoFontFamily,
+                        fontSize = 10.sp,
+                        color = TextSecondary
                     )
                 }
 
@@ -127,41 +158,63 @@ fun AppManagerScreen(
 
                 Button(
                     onClick = onOptimizeMemory,
-                    colors = ButtonDefaults.buttonColors(containerColor = CyanPrimary),
-                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = CyanPrimary,
+                        contentColor = OnAccentContent,
+                        disabledContainerColor = SurfaceElevated,
+                        disabledContentColor = TextSecondary
+                    ),
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
-                        .height(38.dp)
-                        .tvFocusable(shape = RoundedCornerShape(12.dp))
+                        .heightIn(min = 48.dp)
+                        .tvFocusable(shape = RoundedCornerShape(14.dp))
                         .testTag("optimize_memory_button"),
                     enabled = !optimizationResult.isOptimizing
                 ) {
+                    if (optimizationResult.isOptimizing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                            color = CyanPrimary
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
                     Text(
-                        text = if (optimizationResult.isOptimizing) stringResource(R.string.optimizing_progress) else stringResource(R.string.optimize_now_action),
-                        color = Color.Black,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.ExtraBold
+                        text = if (optimizationResult.isOptimizing) {
+                            stringResource(R.string.optimizing_progress)
+                        } else {
+                            stringResource(R.string.optimize_now_action)
+                        },
+                        style = MaterialTheme.typography.labelLarge
                     )
                 }
             }
         }
-        // App Manager Search & Multi-Uninstall Floating panel
+
+        // Search, Sort & Batch Uninstall Panel
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 12.dp)
-                .tvFocusable(shape = RoundedCornerShape(20.dp)),
-            colors = CardDefaults.cardColors(containerColor = SurfaceNavy)
+                .padding(bottom = 12.dp),
+            colors = CardDefaults.cardColors(containerColor = SurfaceNavy),
+            shape = RoundedCornerShape(20.dp),
+            border = BorderStroke(1.dp, CardBorderNavy)
         ) {
-            Column(modifier = Modifier.padding(12.dp)) {
+            Column(modifier = Modifier.padding(14.dp)) {
                 OutlinedTextField(
                     value = searchFilter,
                     onValueChange = { searchFilter = it },
-                    placeholder = { Text(stringResource(R.string.search_apps_placeholder), fontSize = 11.sp, color = TextSecondary) },
+                    placeholder = {
+                        Text(
+                            text = stringResource(R.string.search_apps_placeholder),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextSecondary
+                        )
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
                         .testTag("app_search_field"),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = CyanPrimary,
                         unfocusedBorderColor = CardBorderNavy,
@@ -171,111 +224,143 @@ fun AppManagerScreen(
                         unfocusedContainerColor = DeepBackground
                     ),
                     singleLine = true,
-                    leadingIcon = { Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(16.dp)) }
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = null,
+                            tint = TextSecondary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 )
 
-                Spacer(modifier = Modifier.height(10.dp))
-
-                // SORT SELECTOR CHIPS
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(stringResource(R.string.sort_by), color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Button(
-                        onClick = { onSortTypeChange(SystemViewModel.AppSortType.SIZE) },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (currentSortType == SystemViewModel.AppSortType.SIZE) CyanPrimary else DeepBackground
-                        ),
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier
-                            .height(28.dp)
-                            .tvFocusable(shape = RoundedCornerShape(8.dp))
-                            .testTag("sort_size_button"),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            stringResource(R.string.sort_size),
-                            color = if (currentSortType == SystemViewModel.AppSortType.SIZE) Color.Black else TextSecondary,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    Button(
-                        onClick = { onSortTypeChange(SystemViewModel.AppSortType.LAST_USED) },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (currentSortType == SystemViewModel.AppSortType.LAST_USED) CyanPrimary else DeepBackground
-                        ),
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier
-                            .height(28.dp)
-                            .tvFocusable(shape = RoundedCornerShape(8.dp))
-                            .testTag("sort_last_used_button"),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            stringResource(R.string.sort_last_used),
-                            color = if (currentSortType == SystemViewModel.AppSortType.LAST_USED) Color.Black else TextSecondary,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
-                            text = "${stringResource(R.string.batch_uninstaller_title)} ($selectedCount/5 SELECTED)",
-                            color = TextSecondary,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.sp
+                            text = stringResource(R.string.sort_by),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = TextSecondary
                         )
-                        Text(
-                            text = stringResource(R.string.batch_uninstaller_desc),
-                            color = TextSecondary,
-                            fontSize = 8.sp
+                        SortChipButton(
+                            label = stringResource(R.string.sort_size),
+                            selected = currentSortType == SystemViewModel.AppSortType.SIZE,
+                            onClick = { onSortTypeChange(SystemViewModel.AppSortType.SIZE) },
+                            tag = "sort_size_button"
+                        )
+                        SortChipButton(
+                            label = stringResource(R.string.sort_last_used),
+                            selected = currentSortType == SystemViewModel.AppSortType.LAST_USED,
+                            onClick = { onSortTypeChange(SystemViewModel.AppSortType.LAST_USED) },
+                            tag = "sort_last_used_button"
                         )
                     }
 
                     Button(
                         onClick = onUninstallBatch,
-                        colors = ButtonDefaults.buttonColors(containerColor = CriticalRed),
-                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = CriticalRed,
+                            contentColor = OnDangerWhite,
+                            disabledContainerColor = SurfaceElevated,
+                            disabledContentColor = TextSecondary
+                        ),
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                         modifier = Modifier
-                            .height(32.dp)
-                            .tvFocusable(shape = RoundedCornerShape(10.dp))
+                            .heightIn(min = 42.dp)
+                            .tvFocusable(shape = RoundedCornerShape(12.dp), glowColor = CriticalRed)
                             .testTag("batch_uninstall_button"),
                         enabled = selectedCount > 0
                     ) {
-                        Icon(imageVector = Icons.Default.Delete, contentDescription = null, tint = PureWhite, modifier = Modifier.size(12.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(text = stringResource(R.string.uninstall_action), color = PureWhite, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Icon(imageVector = Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(15.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(
+                                R.string.uninstall_batch_button_format,
+                                stringResource(R.string.uninstall_action),
+                                selectedCount
+                            ),
+                            style = MaterialTheme.typography.labelLarge
+                        )
                     }
                 }
             }
         }
 
-        // List of Active Apps and their Memory/Background status
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            items(filteredApps) { app ->
-                AppRow(
-                    app = app,
-                    onCheckedChange = { onToggleApp(app) },
-                    onHibernateClick = { onHibernate(app) }
-                )
+        // Installed Apps List
+        if (filteredApps.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        imageVector = Icons.Default.SearchOff,
+                        contentDescription = null,
+                        tint = TextSecondary,
+                        modifier = Modifier.size(40.dp)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.no_apps_found),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary
+                    )
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(bottom = 16.dp)
+            ) {
+                items(
+                    items = filteredApps,
+                    key = { it.packageName }
+                ) { app ->
+                    AppRow(
+                        app = app,
+                        onCheckedChange = { onToggleApp(app) },
+                        onHibernateClick = { onHibernate(app) },
+                        modifier = Modifier.animateItem()
+                    )
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun SortChipButton(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    tag: String
+) {
+    Button(
+        onClick = onClick,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (selected) CyanPrimary else DeepBackground,
+            contentColor = if (selected) OnAccentContent else TextSecondary
+        ),
+        shape = RoundedCornerShape(10.dp),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+        modifier = Modifier
+            .heightIn(min = 38.dp)
+            .tvFocusable(shape = RoundedCornerShape(10.dp))
+            .testTag(tag)
+    ) {
+        Text(text = label, style = MaterialTheme.typography.labelLarge)
     }
 }
 
@@ -283,10 +368,11 @@ fun AppManagerScreen(
 fun AppRow(
     app: AppInfo,
     onCheckedChange: (Boolean) -> Unit,
-    onHibernateClick: () -> Unit
+    onHibernateClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .tvClickable(
                 shape = RoundedCornerShape(16.dp),
@@ -294,7 +380,7 @@ fun AppRow(
             )
             .background(SurfaceNavy, RoundedCornerShape(16.dp))
             .border(1.dp, if (app.isSelected) CyanPrimary else CardBorderNavy, RoundedCornerShape(16.dp))
-            .padding(12.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -308,7 +394,7 @@ fun AppRow(
                 colors = CheckboxDefaults.colors(
                     checkedColor = CyanPrimary,
                     uncheckedColor = CardBorderNavy,
-                    checkmarkColor = Color.Black
+                    checkmarkColor = OnAccentContent
                 ),
                 modifier = Modifier.testTag("app_checkbox_${app.packageName}")
             )
@@ -318,38 +404,40 @@ fun AppRow(
             Column {
                 Text(
                     text = app.appLabel,
+                    style = MaterialTheme.typography.titleSmall,
                     color = TextPrimary,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "${app.packageName}  •  ${String.format("%.1f", app.sizeBytes.toFloat() / (1024 * 1024))} MB",
+                    text = "${formatByteSize(app.sizeBytes)} • ${app.packageName}",
+                    style = MaterialTheme.typography.labelSmall,
                     color = TextSecondary,
-                    fontSize = 9.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
         }
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        Spacer(modifier = Modifier.width(8.dp))
+
+        OutlinedButton(
+            onClick = onHibernateClick,
+            border = BorderStroke(1.dp, CardBorderNavy),
+            shape = RoundedCornerShape(10.dp),
+            colors = ButtonDefaults.outlinedButtonColors(containerColor = MedicalGlowBlue),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+            modifier = Modifier
+                .heightIn(min = 40.dp)
+                .tvFocusable(shape = RoundedCornerShape(10.dp))
+                .testTag("force_stop_${app.packageName}")
         ) {
-            OutlinedButton(
-                onClick = onHibernateClick,
-                border = BorderStroke(1.dp, CardBorderNavy),
-                shape = RoundedCornerShape(8.dp),
-                colors = ButtonDefaults.outlinedButtonColors(containerColor = Color(0x1100E5FF)),
-                modifier = Modifier
-                    .height(28.dp)
-                    .tvFocusable(shape = RoundedCornerShape(8.dp))
-                    .testTag("force_stop_${app.packageName}")
-            ) {
-                Text(text = stringResource(R.string.force_stop_action), color = CyanPrimary, fontSize = 8.sp, fontWeight = FontWeight.Bold)
-            }
+            Text(
+                text = stringResource(R.string.force_stop_action),
+                style = MaterialTheme.typography.labelSmall,
+                color = CyanPrimary,
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }

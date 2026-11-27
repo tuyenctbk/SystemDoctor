@@ -7,20 +7,28 @@ import androidx.compose.ui.graphics.Color
 
 var isAppDarkMode by mutableStateOf(true)
 
-// Primary Medical Brand Palette
-val CyanPrimary get() = if (isAppDarkMode) Color(0xFF00E5FF) else Color(0xFF0288D1)       // Glowing Tech Cyan / Premium Blue
-val DeepBackground get() = if (isAppDarkMode) Color(0xFF070B14) else Color(0xFFF4F6F9)    // Slate Black / Light Grey
-val SurfaceNavy get() = if (isAppDarkMode) Color(0xFF0F1626) else Color(0xFFFFFFFF)       // Deep Tech Surface / Card White
-val CardBorderNavy get() = if (isAppDarkMode) Color(0xFF1E293B) else Color(0xFFE0E2E5)    // Border color
+// Brand & Surface Tokens (Dark: Cyber-Medical Obsidian / Light: Clinical Frost)
+val CyanPrimary get() = if (isAppDarkMode) Color(0xFF00E5FF) else Color(0xFF0077B6)
+val CyanSecondary get() = if (isAppDarkMode) Color(0xFF38BDF8) else Color(0xFF0284C7)
+val DeepBackground get() = if (isAppDarkMode) Color(0xFF060A14) else Color(0xFFF3F7FB)
+val SurfaceNavy get() = if (isAppDarkMode) Color(0xFF0E1628) else Color(0xFFFFFFFF)
+val SurfaceElevated get() = if (isAppDarkMode) Color(0xFF15213A) else Color(0xFFEAF2FA)
+val CardBorderNavy get() = if (isAppDarkMode) Color(0xFF1F304D) else Color(0xFFD2DFEE)
 
-// Signal and Status Colors (Medical grade)
-val HealthyGreen = Color(0xFF00E676)      // Perfect status
-val WarningAmber = Color(0xFFFFA000)      // Requires attention
-val CriticalRed = Color(0xFFFF1744)       // Critical status
+// Signal & Status Colors
+val HealthyGreen get() = if (isAppDarkMode) Color(0xFF00E676) else Color(0xFF008F52)
+val WarningAmber get() = if (isAppDarkMode) Color(0xFFFFB300) else Color(0xFFD97706)
+val CriticalRed get() = if (isAppDarkMode) Color(0xFFFF3B5C) else Color(0xFFD91E36)
 
-// Text and Accents
-val TextPrimary get() = if (isAppDarkMode) Color(0xFFF1F5F9) else Color(0xFF1A1C1E)       // Soft White / Dark Text
-val TextSecondary get() = if (isAppDarkMode) Color(0xFF94A3B8) else Color(0xFF5D6064)     // Cool Muted Grey / Muted Grey
-val MedicalGlowBlue get() = if (isAppDarkMode) Color(0x3300E5FF) else Color(0x330288D1)   // Glowing border tint
-val PureWhite get() = if (isAppDarkMode) Color(0xFFFFFFFF) else Color(0xFF000000)
+// Category Segment Colors
+val VideoIndigo = Color(0xFF6366F1)
+val ApkOrange = Color(0xFFF97316)
+
+// Text & Contrast Tokens
+val TextPrimary get() = if (isAppDarkMode) Color(0xFFF1F5F9) else Color(0xFF0F172A)
+val TextSecondary get() = if (isAppDarkMode) Color(0xFF94A3B8) else Color(0xFF475569)
+val MedicalGlowBlue get() = if (isAppDarkMode) Color(0x2E00E5FF) else Color(0x1F0077B6)
+val OnAccentContent get() = if (isAppDarkMode) Color(0xFF04101C) else Color(0xFFFFFFFF)
+val OnDangerWhite = Color(0xFFFFFFFF)
+val PureWhite get() = if (isAppDarkMode) Color(0xFFFFFFFF) else Color(0xFF0F172A)
 val PureBlack get() = if (isAppDarkMode) Color(0xFF000000) else Color(0xFFFFFFFF)

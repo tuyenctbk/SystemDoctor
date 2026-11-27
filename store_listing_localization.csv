@@ -1,0 +1,356 @@
+LanguageCode,AppName,ShortDescription,FullDescription
+"en-US","System Doctor TV: Diagnostics","Smart TV diagnostics, hardware, battery, network, RAM & storage suite.","System Doctor TV is a diagnostic and maintenance utility built for Smart TVs and Android TV devices.
+
+Key Features:
+
+1. System Health Score & Telemetry
+• Live System Health Score combining CPU, memory, storage, and network metrics.
+• Real-time dashboard gauges and floating Quick Actions for one-click optimization.
+
+2. Hardware, Battery & Network Diagnostics
+• Hardware Diagnostic checks CPU temperature, thermal status, ActivityManager RAM allocation, and display refresh rate modes.
+• Battery Health monitors current charge, battery temperature, voltage, and cycle estimation using Android power APIs.
+• Network Diagnostic uses ConnectivityManager and multi-probe HTTP ping tests to display latency, jitter, and bandwidth on live gauges.
+
+3. Storage Analyzer & Cache Cleaner
+• Deep scan for residual application cache clusters and large media files.
+• Reclaim internal TV storage safely with one-click cache cleanup.
+
+4. Performance Optimizer & App Manager
+• Trim background tasks and monitor active RAM consumption.
+• Sort installed apps by size or recent use and review runtime permissions.
+
+5. Screen Repair Lab & Background Alerts
+• Dead pixel test patterns (Red, Green, Blue, White, Black) and RGB strobe cycle.
+• Scheduled background WorkManager health checks with local storage and memory alerts.
+• TV remote D-pad interface without ads and optional Play, PayPal QR, and Ko-fi support."
+"es-ES","System Doctor TV: Diagnóstico","Diagnóstico Smart TV: hardware, batería, red, RAM y almacenamiento.","System Doctor TV es una utilidad de diagnóstico y mantenimiento diseñada para Smart TV y dispositivos Android TV.
+
+Funciones principales:
+
+1. Puntuación de salud y telemetría
+• Puntuación general del sistema con métricas de CPU, memoria, espacio y red.
+• Medidores en tiempo real y panel de acciones rápidas en un clic.
+
+2. Diagnóstico de hardware, batería y red
+• El diagnóstico de hardware mide temperatura de CPU, estado térmico, uso de RAM y tasa de refresco de pantalla.
+• Salud de batería supervisa la carga actual, la temperatura de la batería y la estimación de ciclos mediante APIs del sistema.
+• El diagnóstico de red utiliza ConnectivityManager y pruebas de ping HTTP para mostrar latencia y ancho de banda en medidores claros.
+
+3. Analizador de espacio y caché
+• Escaneo de cachés residuales de aplicaciones y archivos multimedia grandes.
+• Limpieza segura con un toque para recuperar almacenamiento en el televisor.
+
+4. Optimizador y gestor de aplicaciones
+• Reduce tareas en segundo plano y controla el consumo de RAM.
+• Ordena aplicaciones y revisa permisos de privacidad concedidos.
+
+5. Laboratorio de pantalla y alertas
+• Patrones de prueba de píxeles, estroboscopio RGB y ciclo de color.
+• Monitoreo programado con notificaciones locales e interfaz adaptada a mando D-pad sin anuncios."
+"pt-BR","System Doctor TV: Diagnóstico","Diagnóstico Smart TV: hardware, bateria, rede, RAM e espaço com medidores.","System Doctor TV é um utilitário de diagnóstico e manutenção desenvolvido para Smart TVs e dispositivos Android TV.
+
+Recursos principais:
+
+1. Índice de saúde e telemetria
+• Pontuação geral do sistema reunindo CPU, memória, armazenamento e rede.
+• Medidores em tempo real e barra flutuante de ações rápidas.
+
+2. Diagnóstico de hardware, bateria e rede
+• Verifica temperatura da CPU, estado térmico, uso de RAM e taxa de atualização da tela.
+• Saúde da bateria monitora carga atual, temperatura da bateria e estimativa de ciclos via APIs do Android.
+• Analisa ConnectivityManager, latência por ping HTTP e largura de banda em medidores simples.
+
+3. Analisador de armazenamento e limpeza
+• Escaneamento de caches residuais e arquivos grandes de mídia.
+• Limpeza de cache com um clique para liberar espaço interno na TV.
+
+4. Otimizador e gerenciador de apps
+• Fecha tarefas em segundo plano e organiza aplicativos instalados por tamanho.
+• Auditoria de permissões sensíveis de microfone e localização.
+
+5. Reparo de tela e monitoramento
+• Testes de pixels (vermelho, verde, azul, branco, preto) e estroboscópio RGB.
+• Alertas locais em segundo plano e interface D-pad sem anúncios."
+"fr-FR","System Doctor TV : Diagnostic","Diagnostic Smart TV : matériel, batterie, réseau, RAM, stockage et écran.","System Doctor TV est un utilitaire de diagnostic et de maintenance conçu pour les téléviseurs connectés et appareils Android TV.
+
+Fonctionnalités principales :
+
+1. Score de santé et télémétrie
+• Score global du système regroupant processeur, mémoire, stockage et réseau.
+• Jauges en direct et barre d'actions rapides en un clic.
+
+2. Diagnostic matériel, batterie et réseau
+• Contrôle la température CPU, l'état thermique, l'utilisation RAM et la fréquence de rafraîchissement d'écran.
+• Santé de la batterie suit la charge actuelle, la température de batterie et l'estimation des cycles via les API système.
+• Utilise ConnectivityManager et des tests ping HTTP pour afficher la latence et la bande passante sur des jauges lisibles.
+
+3. Analyseur de stockage et cache
+• Analyse des caches applicatifs résiduels et des fichiers volumineux.
+• Nettoyage du cache en un geste pour libérer de l'espace TV.
+
+4. Optimiseur et gestionnaire d'applications
+• Réduit les tâches d'arrière-plan et classe les applications par taille.
+• Vérification des autorisations sensibles accordées.
+
+5. Laboratoire écran et alertes
+• Mires de pixels morts, stroboscope RGB et cycle chromatique.
+• Surveillance programmée en arrière-plan et navigation télécommande D-pad sans publicité."
+"de-DE","System Doctor TV: Diagnose","Smart-TV-Diagnose für Hardware, Akku, Netzwerk-Ping, RAM, Speicher & Display.","System Doctor TV ist ein Diagnose- und Wartungswerkzeug für Smart-TVs und Android-TV-Geräte.
+
+Hauptfunktionen:
+
+1. System-Gesundheitswert & Telemetrie
+• Kombinierter Gesundheitsindex aus CPU-, Speicher-, Arbeitsspeicher- und Netzwerkdaten.
+• Echtzeit-Anzeigen und Schnellaktions-Leiste für direkte Optimierung.
+
+2. Hardware-, Akku- & Netzwerkdiagnose
+• Hardware-Check misst CPU-Temperatur, Thermalstatus, RAM-Belegung und Bildwiederholrate.
+• Akku-Gesundheit überwacht aktuellen Ladestand, Akkutemperatur und Zyklen-Schätzung über System-APIs.
+• Netzwerkdiagnose nutzt ConnectivityManager und HTTP-Ping-Tests für Latenz- und Bandbreitenanzeigen.
+
+3. Speicheranalyse & Cache-Reiniger
+• Erkennt Cache-Verzeichnisse und große Mediendateien übersichtlich.
+• Sichere Cache-Bereinigung per Knopfdruck für zusätzlichen TV-Speicher.
+
+4. Leistungsoptimierung & App-Manager
+• Beendet Hintergrundprozesse und listet installierte Apps nach Größe oder Nutzung.
+• Prüfung vergebener Mikrofon- und Standortberechtigungen.
+
+5. Bildschirm-Labor & Hintergrund-Hinweise
+• Pixelfehlertests, RGB-Stroboskop und Farbzyklus für Displays.
+• Geplante Hintergrundprüfung mit lokalen Hinweisen und werbefreier D-Pad-Steuerung."
+"ja-JP","System Doctor TV：端末診断と最適化","Smart TV向けハードウェア・バッテリー・通信・RAM・容量診断ツール。","System Doctor TV は、Smart TV および Android TV 向けに設計されたシステム診断・メンテナンスユーティリティです。
+
+主な機能:
+
+1. システムヘルススコア＆リアルタイム計測
+• CPU、メモリ、ストレージ、ネットワークの状態を統合したヘルススコアを表示。
+• クイックアクションバーからワンクリックで最適化やストレージ分析を実行。
+
+2. ハードウェア・バッテリー＆ネットワーク診断
+• CPU温度、サーマル状態、RAM使用量、画面リフレッシュレートをシステムAPIで確認。
+• バッテリー健全性機能で現在の充電残量、バッテリー温度、推定充電サイクル数を監視。
+• ConnectivityManager と HTTP Ping テストにより遅延と帯域幅をゲージで表示。
+
+3. ストレージ分析＆キャッシュ削除
+• アプリの残留キャッシュや大容量ファイルをスキャン。
+• ワンクリックでキャッシュを削除し、テレビの空き容量を確保。
+
+4. パフォーマンス最適化＆アプリ管理
+• バックグラウンドプロセスを整理し、アプリの容量や権限を確認可能。
+
+5. 画面テスト＆バックグラウンド通知
+• 単色ピクセルテスト、RGBストロボ機能、定期バックグラウンド監視に対応。
+• 広告なしのDパッドリモコン向けインターフェース。"
+"zh-CN","System Doctor TV：系统诊断工具","智能电视硬件、电池健康、网络测速、内存优化、存储清理与屏幕测试工具。","System Doctor TV 是一款专为智能电视和 Android TV 设备打造的诊断与维护实用工具。
+
+主要功能：
+
+1. 系统健康评分与实时仪表
+• 综合 CPU、内存、存储与网络指标，直观呈现设备健康评分。
+• 悬浮快捷操作栏支持一键内存优化与存储扫描。
+
+2. 硬件、电池与网络诊断
+• 硬件诊断通过系统接口检测 CPU 温度、温控状态、RAM 占用及屏幕刷新率。
+• 电池健康模块实时监测当前电量、电池温度与充放电循环寿命估算。
+• 网络诊断结合 ConnectivityManager 与 HTTP Ping 测试，通过仪表直观展示延迟与带宽。
+
+3. 存储分析与缓存清理
+• 扫描应用残留缓存目录与大体积文件，支持一键清理释放空间。
+
+4. 性能整理与应用管理
+• 精简后台进程，按大小排序应用并审查敏感权限。
+
+5. 屏幕检测与后台维护
+• 提供红绿蓝白黑像素检测与 RGB 闪烁修复工具。
+• 定时后台检查并在存储过低或内存负载过高时发出本地通知，无广告且适配遥控器方向键。"
+"ko-KR","System Doctor TV: 시스템 진단","스마트 TV 하드웨어, 배터리 상태, 네트워크 핑, 메모리 및 화면 진단.","System Doctor TV는 스마트 TV와 Android TV 기기를 위해 설계된 시스템 진단 및 유지관리 유틸리티입니다.
+
+주요 기능:
+
+1. 시스템 상태 점수 및 실시간 게이지
+• CPU, 메모리, 저장공간, 네트워크 데이터를 통합한 상태 점수 제공.
+• 빠른 실행 도크에서 원클릭 RAM 최적화 및 저장공간 분석 실행.
+
+2. 하드웨어, 배터리 및 네트워크 진단
+• CPU 온도, 발열 상태, RAM 사용량 및 화면 주사율을 시스템 API로 확인.
+• 배터리 상태 모니터로 현재 충전량, 배터리 온도 및 충전 사이클 추정치를 실시간 확인.
+• ConnectivityManager와 HTTP 핑 테스트로 지연 시간 및 대역폭을 게이지로 표시.
+
+3. 저장공간 분석 및 캐시 정리
+• 잔여 캐시 폴더와 대용량 미디어 파일을 스캔해 안전하게 공간 확보.
+
+4. 앱 관리 및 권한 점검
+• 설치된 앱 크기 정렬 및 마이크·위치 권한 현황 점검.
+
+5. 화면 테스트 및 백그라운드 알림
+• 픽셀 테스트 패턴, RGB 스트로브 도구 및 광고 없는 TV 리모컨 D-Pad UI 지원."
+"vi-VN","System Doctor TV: Chẩn Đoán","Chẩn đoán phần cứng, pin, mạng ping, RAM, bộ nhớ và màn hình Smart TV.","System Doctor TV là tiện ích chẩn đoán và bảo trì dành cho Smart TV và thiết bị Android TV.
+
+Tính năng chính:
+
+1. Điểm sức khỏe hệ thống & Đo trực quan
+• Tổng hợp chỉ số CPU, RAM, lưu trữ và mạng thành điểm sức khỏe thiết bị.
+• Thanh tác vụ nhanh hỗ trợ tối ưu RAM và quét bộ nhớ chỉ với một lần bấm.
+
+2. Chẩn đoán phần cứng, pin & mạng
+• Kiểm tra nhiệt độ CPU, trạng thái nhiệt, mức dùng RAM và tần số quét màn hình qua API hệ thống.
+• Theo dõi Sức khỏe pin gồm mức sạc hiện tại, nhiệt độ pin và ước tính số chu kỳ sạc.
+• Dùng ConnectivityManager và bài kiểm tra ping HTTP để hiển thị độ trễ cùng băng thông trên đồng hồ trực quan.
+
+3. Phân tích lưu trữ & Dọn bộ nhớ đệm
+• Quét thư mục bộ nhớ đệm và tập tin dung lượng lớn để thu hồi không gian lưu trữ.
+
+4. Quản lý ứng dụng & Quyền riêng tư
+• Sắp xếp ứng dụng theo dung lượng và rà soát các quyền nhạy cảm đã cấp.
+
+5. Kiểm tra màn hình & Cảnh báo chạy nền
+• Mẫu kiểm tra điểm ảnh, chớp màu RGB và theo dõi định kỳ không quảng cáo cho điều khiển TV."
+"it-IT","System Doctor TV: Diagnostica","Diagnostica Smart TV per hardware, batteria, rete ping, RAM, spazio e schermo.","System Doctor TV è un'utilità di diagnostica e manutenzione progettata per Smart TV e dispositivi Android TV.
+
+Caratteristiche principali:
+
+1. Punteggio salute e telemetria live
+• Indice complessivo basato su CPU, memoria, archiviazione e rete.
+• Indicatori in tempo reale e barra di azioni rapide con un clic.
+
+2. Diagnostica hardware, batteria e rete
+• Controlla temperatura CPU, stato termico, utilizzo RAM e frequenza di aggiornamento dello schermo.
+• Salute batteria monitora carica attuale, temperatura della batteria e stima dei cicli tramite API di sistema.
+• Usa ConnectivityManager e test ping HTTP per mostrare latenza e larghezza di banda su indicatori semplici.
+
+3. Analisi spazio e pulizia cache
+• Scansiona cartelle cache residue e file multimediali voluminosi per liberare spazio.
+
+4. Ottimizzazione e gestione app
+• Riduce i processi in background e verifica le autorizzazioni concesse alle app.
+
+5. Test schermo e avvisi in background
+• Pattern pixel, strumento stroboscopico RGB e interfaccia D-pad senza pubblicità."
+"id-ID","System Doctor TV: Diagnostik","Diagnostik Smart TV: perangkat keras, baterai, jaringan, RAM & penyimpanan.","System Doctor TV adalah utilitas diagnostik dan pemeliharaan untuk Smart TV serta perangkat Android TV.
+
+Fitur Utama:
+
+1. Skor Kesehatan & Telemetri Langsung
+• Ringkasan kondisi CPU, memori, penyimpanan, dan jaringan dalam satu skor.
+• Aksi Cepat untuk optimasi RAM dan analisis penyimpanan dengan satu klik.
+
+2. Diagnostik Perangkat Keras, Baterai & Jaringan
+• Memeriksa suhu CPU, status termal, penggunaan RAM, serta refresh rate layar.
+• Kesehatan Baterai memantau tingkat daya saat ini, suhu baterai, dan estimasi siklus pengisian daya.
+• Menggunakan ConnectivityManager dan uji ping HTTP untuk mengukur latensi dan bandwidth pada pengukur sederhana.
+
+3. Penganalisis Penyimpanan & Pembersih Cache
+• Memindai folder cache dan file media besar agar ruang penyimpanan TV tetap lega.
+
+4. Pengelola Aplikasi & Audit Izin
+• Mengurutkan aplikasi berdasarkan ukuran serta meninjau izin mikrofon dan lokasi.
+
+5. Pengujian Layar & Peringatan Latar Belakang
+• Pola uji piksel, strobo RGB, dan navigasi remote D-pad tanpa iklan."
+"th-TH","System Doctor TV: วินิจฉัยระบบ","ตรวจเช็กฮาร์ดแวร์ แบตเตอรี่ เครือข่าย แรม พื้นที่ และหน้าจอ Smart TV","System Doctor TV เป็นยูทิลิตี้ตรวจเช็กและดูแลระบบสำหรับ Smart TV และอุปกรณ์ Android TV
+
+คุณสมบัติหลัก:
+
+1. คะแนนสุขภาพระบบและมาตรวัดเรียลไทม์
+• รวมข้อมูล CPU หน่วยความจำ พื้นที่จัดเก็บ และเครือข่ายไว้ในหน้าเดียว
+• ปุ่ม Quick Actions สำหรับปรับปรุงหน่วยความจำและสแกนพื้นที่ในคลิกเดียว
+
+2. ตรวจเช็กฮาร์ดแวร์ แบตเตอรี่ และเครือข่าย
+• ตรวจสอบอุณหภูมิ CPU สถานะความร้อน การใช้งาน RAM และอัตรารีเฟรชหน้าจอผ่าน System API
+• ระบบสุขภาพแบตเตอรี่ติดตามระดับประจุปัจจุบัน อุณหภูมิแบตเตอรี่ และประมาณการรอบการชาร์จ
+• ใช้ ConnectivityManager และทดสอบ Ping ผ่าน HTTP เพื่อวัดค่าความหน่วงและแบนด์วิดท์บนเกจอ่านง่าย
+
+3. วิเคราะห์พื้นที่และล้างแคช
+• สแกนโฟลเดอร์แคชและไฟล์ขนาดใหญ่เพื่อเพิ่มพื้นที่ว่างบนทีวี
+
+4. จัดการแอปและตรวจสอบสิทธิ์
+• เรียงลำดับแอปตามขนาดและตรวจสิทธิ์การเข้าถึงไมโครโฟนหรือตำแหน่ง
+
+5. ทดสอบหน้าจอและการแจ้งเตือนเบื้องหลัง
+• ทดสอบจุดพิกเซล ไฟกะพริบ RGB และใช้งานด้วยรีโมต D-pad แบบไม่มีโฆษณา"
+"tr-TR","System Doctor TV: Tanılama","Smart TV donanım, pil sağlığı, ağ gecikmesi, RAM, depolama ve ekran aracı.","System Doctor TV, Smart TV ve Android TV cihazları için tasarlanmış bir sistem tanılama ve bakım aracıdır.
+
+Temel Özellikler:
+
+1. Sistem Sağlık Puanı ve Göstergeler
+• CPU, bellek, depolama ve ağ verilerini birleştiren genel sağlık puanı.
+• Tek tıklamayla bellek iyileştirme ve depolama taraması için Hızlı İşlemler çubuğu.
+
+2. Donanım, Pil Sağlığı ve Ağ Tanılama
+• CPU sıcaklığını, termal durumu, RAM kullanımını ve ekran yenileme hızını sistem API'leriyle ölçer.
+• Pil Sağlığı bileşeni mevcut şarj düzeyini, pil sıcaklığını ve döngü ömrü tahminini izler.
+• ConnectivityManager ve HTTP ping testleriyle gecikme ile bant genişliğini sade göstergelerde sunar.
+
+3. Depolama Analizörü ve Önbellek Temizleyici
+• Kalan uygulama önbelleklerini ve büyük medya dosyalarını tarayıp alanı geri kazandırır.
+
+4. Uygulama Yöneticisi ve İzin Denetimi
+• Yüklü uygulamaları boyuta göre sıralar ve hassas izinleri denetler.
+
+5. Ekran Test Laboratuvarı
+• Ölü piksel desenleri, RGB flaş testi ve reklamsız TV kumandası D-pad arayüzü."
+"pl-PL","System Doctor TV: Diagnostyka","Diagnostyka Smart TV: sprzęt, bateria, sieć, RAM, pamięć oraz ekran.","System Doctor TV to narzędzie diagnostyczne i konserwacyjne stworzone dla telewizorów Smart TV i Android TV.
+
+Główne funkcje:
+
+1. Wynik kondycji systemu i wskaźniki
+• Zbiorcza ocena CPU, pamięci RAM, przestrzeni dyskowej oraz sieci.
+• Pasek szybkich akcji do optymalizacji pamięci i analizy plików jednym kliknięciem.
+
+2. Diagnostyka sprzętu, baterii i sieci
+• Sprawdza temperaturę CPU, stan termiczny, użycie RAM oraz odświeżanie ekranu.
+• Moduł kondycji baterii monitoruje aktualne naładowanie, temperaturę baterii oraz szacowane cykle ładowania.
+• Łączy ConnectivityManager i testy ping HTTP, pokazując opóźnienie i przepustowość na prostych wskaźnikach.
+
+3. Analizator pamięci i czyszczenie pamięci podręcznej
+• Wyszukuje katalogi cache i duże pliki multimedialne w celu odzyskania miejsca.
+
+4. Menedżer aplikacji i audyt uprawnień
+• Sortuje aplikacje według rozmiaru i pozwala sprawdzić przyznane uprawnienia.
+
+5. Tester ekranu i alerty w tle
+• Plansze testowe pikseli, stroboskop RGB oraz obsługa pilotem D-pad bez reklam."
+"nl-NL","System Doctor TV: Diagnostiek","Smart TV diagnose voor hardware, batterij, netwerk, RAM, opslag en scherm.","System Doctor TV is een diagnose- en onderhoudshulpprogramma voor Smart TV's en Android TV-apparaten.
+
+Belangrijkste functies:
+
+1. Systeemgezondheidsscore en live meters
+• Overzicht van CPU-, geheugen-, opslag- en netwerkstatus op één dashboard.
+• Snelle acties voor directe geheugenoptimalisatie en opslaganalyse.
+
+2. Hardware-, batterij- en netwerkdiagnostiek
+• Meet CPU-temperatuur, thermische status, RAM-gebruik en vernieuwingsfrequentie via systeem-API's.
+• Batterijconditie bewaakt de huidige lading, batterijtemperatuur en geschatte laadcycli.
+• Gebruikt ConnectivityManager en HTTP-pingtests om latentie en bandbreedte op duidelijke meters te tonen.
+
+3. Opslaganalysator en cache-opruimer
+• Scant app-caches en grote mediabestanden om opslagruimte vrij te maken.
+
+4. App-beheer en machtigingscontrole
+• Sorteert geïnstalleerde apps en controleert gevoelige machtigingen.
+
+5. Schermtestlaboratorium
+• Pixeltestpatronen, RGB-stroboscoop en reclamevrije bediening voor TV-afstandsbediening."
+"hi-IN","System Doctor TV: सिस्टम जांच","स्मार्ट टीवी हार्डवेयर, बैटरी, नेटवर्क पिंग, रैम, स्टोरेज व स्क्रीन टूल।","System Doctor TV स्मार्ट टीवी और Android TV उपकरणों के लिए बनाया गया सिस्टम डायग्नोस्टिक और मेंटेनेंस टूल है।
+
+मुख्य विशेषताएं:
+
+1. सिस्टम हेल्थ स्कोर और लाइव गेज
+• CPU, मेमोरी, स्टोरेज और नेटवर्क डेटा को मिलाकर समग्र स्वास्थ्य स्कोर दिखाता है।
+• एक क्लिक में RAM ऑप्टिमाइज़ करने और स्टोरेज स्कैन करने के लिए क्विक एक्शन।
+
+2. हार्डवेयर, बैटरी और नेटवर्क डायग्नोस्टिक्स
+• सिस्टम API द्वारा CPU तापमान, थर्मल स्थिति, RAM उपयोग और स्क्रीन रिफ्रेश रेट जांचें।
+• बैटरी स्वास्थ्य मॉड्यूल वर्तमान चार्ज, बैटरी तापमान और चार्ज चक्र अनुमान की निगरानी करता है।
+• ConnectivityManager और HTTP पिंग टेस्ट से लेटेंसी और बैंडविड्थ को सरल गेज पर देखें।
+
+3. स्टोरेज एनालाइज़र और कैश क्लीनर
+• बचे हुए ऐप कैश और बड़ी मीडिया फ़ाइलों को स्कैन कर स्टोरेज खाली करें।
+
+4. ऐप मैनेजर और अनुमति जांच
+• इंस्टॉल किए गए ऐप आकार के अनुसार देखें और संवेदनशील अनुमतियां जांचें।
+
+5. स्क्रीन जांच लैब
+• डेड पिक्सेल पैटर्न, RGB स्ट्रोब और विज्ञापन-रहित टीवी रिमोट D-pad इंटरफ़ेस।"

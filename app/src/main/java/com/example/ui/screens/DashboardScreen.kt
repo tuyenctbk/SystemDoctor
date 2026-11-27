@@ -1,33 +1,32 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -36,17 +35,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CleaningServices
-import androidx.compose.material.icons.filled.HelpOutline
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Memory
-import androidx.compose.material.icons.filled.OfflineBolt
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SettingsRemote
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.Wifi
-import androidx.compose.material.icons.filled.Healing
-import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -54,7 +49,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -64,595 +59,635 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.model.CpuInfo
 import com.example.model.DisplayStats
 import com.example.model.MemoryInfo
 import com.example.model.NetworkInfo
 import com.example.model.QuickScanResult
 import com.example.model.RemoteInfo
-import com.example.model.ScanPhase
 import com.example.model.StorageInfo
+import com.example.model.formatByteSize
 import com.example.ui.components.BentoCard
+import com.example.ui.components.BentoQuickScanHero
+import com.example.ui.components.CompactSupportBanner
+import com.example.ui.components.RealtimeGaugesSection
 import com.example.ui.components.tvClickable
 import com.example.ui.components.tvFocusable
 import com.example.ui.theme.CardBorderNavy
 import com.example.ui.theme.CriticalRed
 import com.example.ui.theme.CyanPrimary
-import com.example.ui.theme.DeepBackground
 import com.example.ui.theme.HealthyGreen
+import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.MedicalGlowBlue
-import com.example.ui.theme.PureWhite
+import com.example.ui.theme.OnAccentContent
+import com.example.ui.theme.SurfaceElevated
 import com.example.ui.theme.SurfaceNavy
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.WarningAmber
+import java.util.Locale
 
 @Composable
 fun DashboardScreen(
     storageInfo: StorageInfo,
     memoryInfo: MemoryInfo,
-    cpuInfo: com.example.model.CpuInfo,
+    cpuInfo: CpuInfo,
     networkInfo: NetworkInfo,
     remoteInfo: RemoteInfo,
     displayStats: DisplayStats,
     scanResult: QuickScanResult,
     onStartScan: () -> Unit,
     onResetScan: () -> Unit,
-    onPurgeCache: () -> Unit,
+    onOpenStorageAnalyzer: () -> Unit,
     onQuickOptimize: () -> Unit,
-    onQuickScan: () -> Unit
+    showSupportBanner: Boolean = false,
+    showPostOpSupport: Boolean = false,
+    onOpenDonate: () -> Unit = {},
+    onDismissSupportBanner: () -> Unit = {}
 ) {
     var showGaugeHelpDialog by remember { mutableStateOf(false) }
 
-    // Dynamic aggregated System Health Score Calculation
-    val memoryUsedPct = if (memoryInfo.totalBytes > 0) (memoryInfo.usedBytes.toFloat() / memoryInfo.totalBytes * 100f) else 45f
-    val memoryHealth = (100f - memoryUsedPct).coerceIn(0f, 100f)
+    val memoryHealth = (100f - memoryInfo.usedPercentage * 100f).coerceIn(0f, 100f)
     val cpuHealth = (100f - cpuInfo.usagePercentage).coerceIn(0f, 100f)
-    val storageUsedPct = if (storageInfo.totalBytes > 0) ((storageInfo.totalBytes - storageInfo.freeBytes).toFloat() / storageInfo.totalBytes * 100f) else 35f
-    val storageHealth = (100f - storageUsedPct).coerceIn(0f, 100f)
-    
-    // Aggregated Score: 40% memory weight, 30% cpu weight, 30% storage weight
-    val aggregatedHealthScore = (memoryHealth * 0.4f + cpuHealth * 0.3f + storageHealth * 0.3f).toInt().coerceIn(0, 100)
+    val storageHealth = (storageInfo.freePercentage * 100f).coerceIn(0f, 100f)
+    val networkHealth = if (networkInfo.isConnected) {
+        (100f - networkInfo.pingMs.coerceIn(0, 90)).coerceIn(10f, 100f)
+    } else 0f
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    // Aggregated Score: 35% memory, 25% cpu, 25% storage, 15% network
+    val targetHealthScore = (
+        memoryHealth * 0.35f +
+            cpuHealth * 0.25f +
+            storageHealth * 0.25f +
+            networkHealth * 0.15f
+        ).toInt().coerceIn(0, 100)
+
+    val animatedHealthScore by animateIntAsState(
+        targetValue = targetHealthScore,
+        animationSpec = tween(700, easing = FastOutSlowInEasing),
+        label = "healthScoreInt"
+    )
+
+    val animatedStorageProgress by animateFloatAsState(
+        targetValue = storageInfo.usedPercentage,
+        animationSpec = tween(650),
+        label = "dashStorageProgress"
+    )
+    val animatedCpuProgress by animateFloatAsState(
+        targetValue = (cpuInfo.usagePercentage / 100f).coerceIn(0f, 1f),
+        animationSpec = tween(650),
+        label = "dashCpuProgress"
+    )
+    val animatedMemoryProgress by animateFloatAsState(
+        targetValue = memoryInfo.usedPercentage,
+        animationSpec = tween(650),
+        label = "dashMemoryProgress"
+    )
+
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val columnCount = if (maxWidth >= 820.dp) 3 else 2
+
         LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(bottom = 75.dp), // Make space for the floating quick actions bar
+            columns = GridCells.Fixed(columnCount),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 92.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-        // TOP SECTION: REALTIME DIAGNOSTIC GAUGES
-        item(span = { GridItemSpan(2) }) {
-            RealtimeGaugesSection(
-                storageInfo = storageInfo,
-                memoryInfo = memoryInfo,
-                networkInfo = networkInfo,
-                onInfoClick = { showGaugeHelpDialog = !showGaugeHelpDialog }
-            )
-        }
+            // Top Gauges Section
+            item(span = { GridItemSpan(columnCount) }) {
+                RealtimeGaugesSection(
+                    storageInfo = storageInfo,
+                    memoryInfo = memoryInfo,
+                    networkInfo = networkInfo,
+                    onInfoClick = { showGaugeHelpDialog = !showGaugeHelpDialog }
+                )
+            }
 
-        // Help explanation card for TV diagnostic gauges
-        if (showGaugeHelpDialog) {
-            item(span = { GridItemSpan(2) }) {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .tvFocusable(shape = RoundedCornerShape(16.dp)),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF131D31)),
-                    border = BorderStroke(1.dp, CyanPrimary)
+            // Expandable Gauges Guide
+            item(span = { GridItemSpan(columnCount) }) {
+                AnimatedVisibility(
+                    visible = showGaugeHelpDialog,
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut()
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = SurfaceElevated),
+                        shape = RoundedCornerShape(18.dp),
+                        border = BorderStroke(1.dp, CyanPrimary.copy(alpha = 0.6f))
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.gauge_help_title),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = CyanPrimary
+                                )
+                                IconButton(
+                                    onClick = { showGaugeHelpDialog = false },
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .tvFocusable(shape = CircleShape)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = stringResource(R.string.close_guide),
+                                        tint = TextSecondary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            GuideItem(stringResource(R.string.gauge_help_storage_title), stringResource(R.string.gauge_help_storage_desc))
+                            Spacer(modifier = Modifier.height(6.dp))
+                            GuideItem(stringResource(R.string.gauge_help_memory_title), stringResource(R.string.gauge_help_memory_desc))
+                            Spacer(modifier = Modifier.height(6.dp))
+                            GuideItem(stringResource(R.string.gauge_help_network_title), stringResource(R.string.gauge_help_network_desc))
+                        }
+                    }
+                }
+            }
+
+            // Non-intrusive Compact Support Banner (only after Satisfaction Safeguard criteria are met)
+            if (showSupportBanner) {
+                item(span = { GridItemSpan(columnCount) }) {
+                    CompactSupportBanner(
+                        onOpenDonate = onOpenDonate,
+                        onDismiss = onDismissSupportBanner
+                    )
+                }
+            }
+
+            // Hero Quick Scan Card
+            item(span = { GridItemSpan(columnCount) }) {
+                BentoQuickScanHero(
+                    scanResult = scanResult,
+                    onStartScan = onStartScan,
+                    onResetScan = onResetScan,
+                    showPostOpSupport = showPostOpSupport,
+                    onOpenDonate = onOpenDonate
+                )
+            }
+
+            // Bento 1: Aggregated System Health Score
+            item {
+                val statusColor = when {
+                    animatedHealthScore >= 75 -> HealthyGreen
+                    animatedHealthScore >= 50 -> WarningAmber
+                    else -> CriticalRed
+                }
+                val statusText = when {
+                    animatedHealthScore >= 75 -> stringResource(R.string.health_status_good)
+                    animatedHealthScore >= 50 -> stringResource(R.string.health_status_warning)
+                    else -> stringResource(R.string.health_status_critical)
+                }
+
+                BentoCard(
+                    title = stringResource(R.string.health_score_title),
+                    modifier = Modifier.heightIn(min = 152.dp),
+                    icon = Icons.Default.AutoAwesome,
+                    iconColor = statusColor
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "$animatedHealthScore%",
+                                fontFamily = JetBrainsMonoFontFamily,
+                                fontSize = 30.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = statusColor
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Box(
+                                modifier = Modifier
+                                    .background(statusColor.copy(alpha = 0.18f), RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                            ) {
+                                Text(
+                                    text = statusText,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = statusColor
+                                )
+                            }
+                        }
+                        Text(
+                            text = if (animatedHealthScore >= 75) {
+                                stringResource(R.string.health_optimal)
+                            } else {
+                                stringResource(R.string.health_suboptimal)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+
+            // Bento 2: Network Speed & Latency
+            item {
+                BentoCard(
+                    title = stringResource(R.string.card_network_speed),
+                    modifier = Modifier.heightIn(min = 152.dp),
+                    icon = Icons.Default.Wifi
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text(
+                                text = String.format(Locale.US, "%.1f", networkInfo.downloadSpeedMbps),
+                                fontFamily = JetBrainsMonoFontFamily,
+                                fontSize = 28.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = stringResource(R.string.net_diag_bw_unit),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = CyanPrimary,
+                                modifier = Modifier.padding(bottom = 3.dp)
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column {
+                                Text(text = stringResource(R.string.stream_velocity), style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                                Text(
+                                    text = "${networkInfo.pingMs} ms",
+                                    fontFamily = JetBrainsMonoFontFamily,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextPrimary
+                                )
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(text = stringResource(R.string.packet_loss), style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                                Text(
+                                    text = String.format(Locale.US, "%.2f%%", networkInfo.packetLossPct),
+                                    fontFamily = JetBrainsMonoFontFamily,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (networkInfo.packetLossPct < 1.0) HealthyGreen else WarningAmber
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Bento 3: Flash Storage Partition (clickable -> opens Storage Analyzer!)
+            item {
+                BentoCard(
+                    title = stringResource(R.string.card_storage_capacity),
+                    modifier = Modifier.heightIn(min = 152.dp),
+                    icon = Icons.Default.Storage,
+                    onClick = onOpenStorageAnalyzer
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "${formatByteSize(storageInfo.usedBytes)} / ${formatByteSize(storageInfo.totalBytes)}",
+                            fontFamily = JetBrainsMonoFontFamily,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+
+                        LinearProgressIndicator(
+                            progress = { animatedStorageProgress },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(7.dp)
+                                .clip(CircleShape),
+                            color = if (animatedStorageProgress > 0.85f) CriticalRed else CyanPrimary,
+                            trackColor = CardBorderNavy
+                        )
+
+                        Text(
+                            text = "${formatByteSize(storageInfo.safeFreeBytes)} ${stringResource(R.string.storage_left)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+
+            // Bento 4: CPU Performance
+            item {
+                BentoCard(
+                    title = stringResource(R.string.card_cpu_usage),
+                    modifier = Modifier.heightIn(min = 152.dp),
+                    icon = Icons.Default.Memory
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = stringResource(R.string.gauge_help_title),
-                                color = CyanPrimary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.ExtraBold
+                                text = "${cpuInfo.usagePercentage}%",
+                                fontFamily = JetBrainsMonoFontFamily,
+                                fontSize = 26.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (animatedCpuProgress > 0.8f) CriticalRed else CyanPrimary
                             )
-                            Text(
-                                text = "✕",
-                                color = TextSecondary,
-                                modifier = Modifier.clickable { showGaugeHelpDialog = false }
-                            )
+                            Column(horizontalAlignment = Alignment.End) {
+                                val clockLabel = if (cpuInfo.clockSpeedGhz > 0.0) {
+                                    "${cpuInfo.coreCount}C @ ${String.format(Locale.US, "%.1f", cpuInfo.clockSpeedGhz)}GHz"
+                                } else {
+                                    "${cpuInfo.coreCount}C"
+                                }
+                                Text(
+                                    text = clockLabel,
+                                    fontFamily = JetBrainsMonoFontFamily,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextPrimary
+                                )
+                                Text(
+                                    text = String.format(Locale.US, "%.1f°C", cpuInfo.temperatureC),
+                                    fontFamily = JetBrainsMonoFontFamily,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (cpuInfo.temperatureC < 60.0) HealthyGreen else WarningAmber
+                                )
+                            }
                         }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = stringResource(R.string.gauge_help_storage_title),
-                            color = TextPrimary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp
+
+                        LinearProgressIndicator(
+                            progress = { animatedCpuProgress },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(7.dp)
+                                .clip(CircleShape),
+                            color = if (animatedCpuProgress > 0.8f) CriticalRed else CyanPrimary,
+                            trackColor = CardBorderNavy
                         )
+
                         Text(
-                            text = stringResource(R.string.gauge_help_storage_desc),
+                            text = "${cpuInfo.architecture} · ${cpuInfo.loadAverage.take(12)}",
+                            style = MaterialTheme.typography.labelSmall,
                             color = TextSecondary,
-                            fontSize = 10.sp
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = stringResource(R.string.gauge_help_memory_title),
-                            color = TextPrimary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp
-                        )
-                        Text(
-                            text = stringResource(R.string.gauge_help_memory_desc),
-                            color = TextSecondary,
-                            fontSize = 10.sp
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = stringResource(R.string.gauge_help_network_title),
-                            color = TextPrimary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp
-                        )
-                        Text(
-                            text = stringResource(R.string.gauge_help_network_desc),
-                            color = TextSecondary,
-                            fontSize = 10.sp
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
             }
-        }
 
-        // HERO ITEM: QUICK SCAN RADAR
-        item(span = { GridItemSpan(2) }) {
-            BentoQuickScanHero(
-                scanResult = scanResult,
-                onStartScan = onStartScan,
-                onResetScan = onResetScan
-            )
-        }
-
-        // BENTO ITEM: REAL-TIME HEALTH INDEX
-        item {
-            val statusColor = when {
-                aggregatedHealthScore > 80 -> HealthyGreen
-                aggregatedHealthScore > 50 -> WarningAmber
-                else -> CriticalRed
-            }
-            val statusText = when {
-                aggregatedHealthScore > 80 -> stringResource(R.string.health_status_good)
-                aggregatedHealthScore > 50 -> stringResource(R.string.health_status_warning)
-                else -> stringResource(R.string.health_status_critical)
-            }
-
-            BentoCard(
-                title = stringResource(R.string.health_score_title),
-                modifier = Modifier.height(145.dp),
-                icon = Icons.Default.AutoAwesome
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.SpaceBetween
+            // Bento 5: RAM Allocation
+            item {
+                BentoCard(
+                    title = stringResource(R.string.card_memory_allocation),
+                    modifier = Modifier.heightIn(min = 152.dp),
+                    icon = Icons.Default.Speed
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(
-                            text = "$aggregatedHealthScore%",
-                            color = statusColor,
-                            fontSize = 32.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Box(
-                            modifier = Modifier
-                                .background(
-                                    statusColor.copy(alpha = 0.2f),
-                                    RoundedCornerShape(6.dp)
-                                )
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.Bottom
                         ) {
                             Text(
-                                text = statusText,
-                                color = statusColor,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                    Text(
-                        text = if (aggregatedHealthScore > 80) stringResource(R.string.health_optimal) else stringResource(R.string.health_suboptimal),
-                        color = TextSecondary,
-                        fontSize = 11.sp
-                    )
-                }
-            }
-        }
-
-        // BENTO ITEM: NETWORK SPEED & LATENCY
-        item {
-            BentoCard(
-                title = stringResource(R.string.card_network_speed),
-                modifier = Modifier.height(145.dp),
-                icon = Icons.Default.Wifi
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = String.format("%.1f", networkInfo.downloadSpeedMbps),
-                            color = TextPrimary,
-                            fontSize = 30.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(text = "Mbps", color = CyanPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column {
-                            Text(text = stringResource(R.string.stream_velocity), color = TextSecondary, fontSize = 9.sp)
-                            Text(text = "${networkInfo.pingMs} ms ping", color = TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(text = stringResource(R.string.packet_loss), color = TextSecondary, fontSize = 9.sp)
-                            Text(text = String.format("%.2f%%", networkInfo.packetLossPct), color = HealthyGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
-        }
-
-        // BENTO ITEM: FLASH STORAGE PARTITION
-        item {
-            val usedGb = (storageInfo.totalBytes - storageInfo.freeBytes).toFloat() / (1024 * 1024 * 1024)
-            val totalGb = storageInfo.totalBytes.toFloat() / (1024 * 1024 * 1024)
-            val storageProgress = if (totalGb > 0) (usedGb / totalGb).coerceIn(0f, 1f) else 0f
-
-            BentoCard(
-                title = stringResource(R.string.card_storage_capacity),
-                modifier = Modifier.height(145.dp),
-                icon = Icons.Default.Storage
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(
-                            text = String.format("%.1f", usedGb),
-                            color = TextPrimary,
-                            fontSize = 26.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Text(
-                            text = " / ${String.format("%.0f", totalGb)} GB",
-                            color = TextSecondary,
-                            fontSize = 13.sp,
-                            modifier = Modifier.padding(bottom = 2.dp)
-                        )
-                    }
-
-                    LinearProgressIndicator(
-                        progress = { storageProgress },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(CircleShape),
-                        color = if (storageProgress > 0.85f) CriticalRed else CyanPrimary,
-                        trackColor = CardBorderNavy
-                    )
-
-                    Text(
-                        text = "${String.format("%.1f", storageInfo.freeBytes.toFloat() / (1024 * 1024 * 1024))} GB ${stringResource(R.string.storage_left)}",
-                        color = TextSecondary,
-                        fontSize = 10.sp
-                    )
-                }
-            }
-        }
-
-        // BENTO ITEM: CPU PERFORMANCE
-        item {
-            val cpuProgress = (cpuInfo.usagePercentage / 100f).coerceIn(0f, 1f)
-
-            BentoCard(
-                title = stringResource(R.string.card_cpu_usage),
-                modifier = Modifier.height(145.dp),
-                icon = Icons.Default.Memory
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "${cpuInfo.usagePercentage}%",
-                            color = if (cpuProgress > 0.8f) CriticalRed else CyanPrimary,
-                            fontSize = 28.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(
-                                text = "${cpuInfo.coreCount} Cores @ ${String.format("%.1f", cpuInfo.clockSpeedGhz)}GHz",
-                                color = TextPrimary,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold
+                                text = "${(animatedMemoryProgress * 100).toInt()}%",
+                                fontFamily = JetBrainsMonoFontFamily,
+                                fontSize = 26.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (animatedMemoryProgress > 0.8f) CriticalRed else CyanPrimary
                             )
                             Text(
-                                text = String.format("%.1f°C", cpuInfo.temperatureC),
-                                color = HealthyGreen,
+                                text = "${formatByteSize(memoryInfo.safeUsedBytes)} / ${formatByteSize(memoryInfo.totalBytes)}",
+                                fontFamily = JetBrainsMonoFontFamily,
                                 fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold
+                                color = TextSecondary
                             )
                         }
-                    }
 
-                    LinearProgressIndicator(
-                        progress = { cpuProgress },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(CircleShape),
-                        color = if (cpuProgress > 0.8f) CriticalRed else CyanPrimary,
-                        trackColor = CardBorderNavy
-                    )
-
-                    Text(
-                        text = "Arch: ${cpuInfo.architecture}  •  Load: ${cpuInfo.loadAverage.take(12)}",
-                        color = TextSecondary,
-                        fontSize = 9.sp,
-                        fontFamily = FontFamily.Monospace
-                    )
-                }
-            }
-        }
-
-        // BENTO ITEM: RAM ALLOCATION
-        item {
-            val memoryProgress = if (memoryInfo.totalBytes > 0)
-                (memoryInfo.usedBytes.toFloat() / memoryInfo.totalBytes).coerceIn(0f, 1f)
-            else 0f
-
-            BentoCard(
-                title = stringResource(R.string.card_memory_allocation),
-                modifier = Modifier.height(145.dp),
-                icon = Icons.Default.Memory
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "${(memoryProgress * 100).toInt()}%",
-                            color = if (memoryProgress > 0.8f) CriticalRed else CyanPrimary,
-                            fontSize = 28.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Text(
-                            text = "${String.format("%.1f", memoryInfo.usedBytes.toFloat() / (1024 * 1024 * 1024))} / ${String.format("%.1f", memoryInfo.totalBytes.toFloat() / (1024 * 1024 * 1024))} GB",
-                            color = TextSecondary,
-                            fontSize = 11.sp
-                        )
-                    }
-
-                    LinearProgressIndicator(
-                        progress = { memoryProgress },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(CircleShape),
-                        color = if (memoryProgress > 0.8f) CriticalRed else CyanPrimary,
-                        trackColor = CardBorderNavy
-                    )
-
-                    Text(
-                        text = "${memoryInfo.activeProcessCount} ${stringResource(R.string.active_processes)}",
-                        color = TextSecondary,
-                        fontSize = 10.sp
-                    )
-                }
-            }
-        }
-
-        // BENTO ITEM: REMOTE CONTROL BATTERY
-        item {
-            BentoCard(
-                title = stringResource(R.string.card_remote_battery),
-                modifier = Modifier.height(130.dp),
-                icon = Icons.Default.SettingsRemote
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "${remoteInfo.batteryPct}%",
-                            color = when {
-                                remoteInfo.batteryPct > 50 -> HealthyGreen
-                                remoteInfo.batteryPct > 20 -> WarningAmber
-                                else -> CriticalRed
-                            },
-                            fontSize = 28.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Box(
+                        LinearProgressIndicator(
+                            progress = { animatedMemoryProgress },
                             modifier = Modifier
-                                .background(
-                                    if (remoteInfo.isConnected) HealthyGreen.copy(alpha = 0.2f) else CriticalRed.copy(alpha = 0.2f),
-                                    RoundedCornerShape(6.dp)
-                                )
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                                .fillMaxWidth()
+                                .height(7.dp)
+                                .clip(CircleShape),
+                            color = if (animatedMemoryProgress > 0.8f) CriticalRed else CyanPrimary,
+                            trackColor = CardBorderNavy
+                        )
+
+                        Text(
+                            text = "${memoryInfo.activeProcessCount} ${stringResource(R.string.active_processes)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+
+            // Bento 6: Video Output & Remote Summary
+            item {
+                BentoCard(
+                    title = stringResource(R.string.card_video_output),
+                    modifier = Modifier.heightIn(min = 152.dp),
+                    icon = Icons.Default.Tv
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "${displayStats.width}×${displayStats.height}",
+                            fontFamily = JetBrainsMonoFontFamily,
+                            fontSize = 21.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = if (remoteInfo.isConnected) stringResource(R.string.online) else stringResource(R.string.offline),
-                                color = if (remoteInfo.isConnected) HealthyGreen else CriticalRed,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold
+                                text = "${String.format(Locale.US, "%.0f", displayStats.refreshRateHz)} Hz",
+                                fontFamily = JetBrainsMonoFontFamily,
+                                fontSize = 11.sp,
+                                color = TextSecondary
                             )
+                            Box(
+                                modifier = Modifier
+                                    .background(MedicalGlowBlue, RoundedCornerShape(6.dp))
+                                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                            ) {
+                                Text(
+                                    text = displayStats.activeHdrFormat,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = CyanPrimary
+                                )
+                            }
                         }
-                    }
-                    Text(
-                        text = "${remoteInfo.modelName} • ${remoteInfo.signalStrengthDbm} dBm",
-                        color = TextSecondary,
-                        fontSize = 10.sp
-                    )
-                }
-            }
-        }
-
-        // BENTO ITEM: VIDEO OUTPUT
-        item {
-            BentoCard(
-                title = stringResource(R.string.card_video_output),
-                modifier = Modifier.height(130.dp),
-                icon = Icons.Default.Tv
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "${displayStats.width}x${displayStats.height}",
-                        color = TextPrimary,
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = "${stringResource(R.string.refresh_rate)}: ${String.format("%.0f", displayStats.refreshRateHz)}Hz",
-                            color = TextSecondary,
-                            fontSize = 10.sp
-                        )
-                        Text(
-                            text = displayStats.activeHdrFormat,
-                            color = CyanPrimary,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            }
-        }
-
-        // FAST PURGE ACTION CARD
-        item(span = { GridItemSpan(2) }) {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .tvClickable(
-                        shape = RoundedCornerShape(18.dp),
-                        onClick = onPurgeCache
-                    )
-                    .testTag("fast_purge_card"),
-                colors = CardDefaults.cardColors(containerColor = SurfaceNavy),
-                shape = RoundedCornerShape(18.dp),
-                border = BorderStroke(1.dp, CardBorderNavy)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .background(MedicalGlowBlue, RoundedCornerShape(12.dp)),
-                            contentAlignment = Alignment.Center
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.CleaningServices,
+                                imageVector = Icons.Default.SettingsRemote,
                                 contentDescription = null,
-                                tint = CyanPrimary,
-                                modifier = Modifier.size(20.dp)
+                                tint = TextSecondary,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            val remoteBat = if (remoteInfo.batteryPct >= 0) {
+                                "${remoteInfo.batteryPct}%"
+                            } else {
+                                stringResource(R.string.remote_ac_power)
+                            }
+                            Text(
+                                text = "$remoteBat • ${if (remoteInfo.isConnected) stringResource(R.string.online) else stringResource(R.string.offline)}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (remoteInfo.isConnected) HealthyGreen else CriticalRed,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column {
-                            Text(text = stringResource(R.string.fast_purge_title), color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                            Text(text = stringResource(R.string.fast_purge_desc), color = TextSecondary, fontSize = 10.sp)
-                        }
                     }
-                    Box(
+                }
+            }
+
+            // Storage Analyzer Quick Launch Banner Card
+            item(span = { GridItemSpan(columnCount) }) {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .tvClickable(shape = RoundedCornerShape(20.dp), onClick = onOpenStorageAnalyzer)
+                        .testTag("fast_purge_card"),
+                    colors = CardDefaults.cardColors(containerColor = SurfaceNavy),
+                    shape = RoundedCornerShape(20.dp),
+                    border = BorderStroke(1.dp, CardBorderNavy)
+                ) {
+                    Row(
                         modifier = Modifier
-                            .background(MedicalGlowBlue, RoundedCornerShape(12.dp))
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(text = stringResource(R.string.purge_action), color = CyanPrimary, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .background(MedicalGlowBlue, RoundedCornerShape(13.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.CleaningServices,
+                                    contentDescription = null,
+                                    tint = CyanPrimary,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(14.dp))
+                            Column {
+                                Text(
+                                    text = stringResource(R.string.fast_purge_title),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = TextPrimary
+                                )
+                                Text(
+                                    text = stringResource(R.string.fast_purge_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextSecondary,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Box(
+                            modifier = Modifier
+                                .background(CyanPrimary, RoundedCornerShape(12.dp))
+                                .padding(horizontal = 14.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.purge_action),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = OnAccentContent
+                            )
+                        }
                     }
                 }
             }
         }
-        }
 
-        // FLOATING QUICK ACTIONS DASHBOARD
+        // Floating Quick Actions Dock
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 8.dp),
+                .padding(bottom = 10.dp),
             contentAlignment = Alignment.Center
         ) {
             Card(
                 modifier = Modifier
-                    .fillMaxWidth(0.92f)
-                    .border(1.5.dp, CyanPrimary, RoundedCornerShape(22.dp)),
+                    .widthIn(max = 580.dp)
+                    .fillMaxWidth(0.95f),
                 colors = CardDefaults.cardColors(containerColor = SurfaceNavy.copy(alpha = 0.96f)),
                 shape = RoundedCornerShape(22.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+                border = BorderStroke(1.2.dp, CyanPrimary.copy(alpha = 0.65f)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = stringResource(R.string.quick_actions_title),
+                        style = MaterialTheme.typography.labelMedium,
                         color = CyanPrimary,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 1.sp,
-                        modifier = Modifier.weight(0.9f)
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(0.8f)
                     )
 
                     Row(
@@ -661,32 +696,44 @@ fun DashboardScreen(
                     ) {
                         Button(
                             onClick = onQuickOptimize,
-                            colors = ButtonDefaults.buttonColors(containerColor = CyanPrimary),
-                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = CyanPrimary,
+                                contentColor = OnAccentContent
+                            ),
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                             modifier = Modifier
-                                .height(32.dp)
-                                .tvFocusable(shape = RoundedCornerShape(10.dp))
-                                .testTag("quick_optimize_button"),
-                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                                .heightIn(min = 42.dp)
+                                .tvFocusable(shape = RoundedCornerShape(12.dp))
+                                .testTag("quick_optimize_button")
                         ) {
-                            Icon(imageVector = Icons.Default.Speed, contentDescription = null, tint = Color.Black, modifier = Modifier.size(14.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(text = stringResource(R.string.quick_action_optimize), color = Color.Black, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
+                            Icon(imageVector = Icons.Default.Speed, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.quick_action_optimize),
+                                style = MaterialTheme.typography.labelLarge
+                            )
                         }
 
                         Button(
-                            onClick = onQuickScan,
-                            colors = ButtonDefaults.buttonColors(containerColor = HealthyGreen),
-                            shape = RoundedCornerShape(10.dp),
+                            onClick = onOpenStorageAnalyzer,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = HealthyGreen,
+                                contentColor = OnAccentContent
+                            ),
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                             modifier = Modifier
-                                .height(32.dp)
-                                .tvFocusable(shape = RoundedCornerShape(10.dp))
-                                .testTag("quick_scan_button"),
-                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                                .heightIn(min = 42.dp)
+                                .tvFocusable(shape = RoundedCornerShape(12.dp))
+                                .testTag("quick_storage_analyzer_button")
                         ) {
-                            Icon(imageVector = Icons.Default.Healing, contentDescription = null, tint = Color.Black, modifier = Modifier.size(14.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(text = stringResource(R.string.quick_action_scan), color = Color.Black, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold)
+                            Icon(imageVector = Icons.Default.Storage, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.quick_action_scan),
+                                style = MaterialTheme.typography.labelLarge
+                            )
                         }
                     }
                 }
@@ -696,433 +743,9 @@ fun DashboardScreen(
 }
 
 @Composable
-fun RealtimeGaugesSection(
-    storageInfo: StorageInfo,
-    memoryInfo: MemoryInfo,
-    networkInfo: NetworkInfo,
-    onInfoClick: () -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .tvFocusable(shape = RoundedCornerShape(24.dp)),
-        colors = CardDefaults.cardColors(containerColor = SurfaceNavy),
-        shape = RoundedCornerShape(24.dp),
-        border = BorderStroke(1.dp, CardBorderNavy)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = stringResource(R.string.gauges_title),
-                        color = CyanPrimary,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 1.sp
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .background(HealthyGreen, CircleShape)
-                    )
-                }
-
-                IconButton(
-                    onClick = onInfoClick,
-                    modifier = Modifier.size(24.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Info,
-                        contentDescription = "Gauges Guide",
-                        tint = TextSecondary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Gauge Triplet Display
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                val storageScore = storageInfo.healthScore.toFloat()
-                val memoryScore = if (memoryInfo.totalBytes > 0)
-                    ((1f - (memoryInfo.usedBytes.toFloat() / memoryInfo.totalBytes)) * 100f).coerceIn(0f, 100f)
-                else 80f
-                val networkScore = (100f - networkInfo.pingMs.coerceIn(0, 100)).coerceIn(10f, 100f)
-
-                GaugeCard(
-                    title = stringResource(R.string.storage_health),
-                    score = storageScore,
-                    unit = "%",
-                    color = if (storageScore > 75) CyanPrimary else WarningAmber,
-                    modifier = Modifier.weight(1f)
-                )
-
-                GaugeCard(
-                    title = stringResource(R.string.memory_load),
-                    score = (100f - memoryScore),
-                    unit = "%",
-                    color = if (memoryScore > 40) HealthyGreen else CriticalRed,
-                    modifier = Modifier.weight(1f)
-                )
-
-                GaugeCard(
-                    title = stringResource(R.string.network_quality),
-                    score = networkScore,
-                    unit = "%",
-                    color = if (networkScore > 70) CyanPrimary else WarningAmber,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Bottom dynamic status summary
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(DeepBackground, RoundedCornerShape(12.dp))
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "${stringResource(R.string.stream_recommendation_prefix)}: ${networkInfo.streamingStability}",
-                    color = HealthyGreen,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "${networkInfo.pingMs}ms / ${networkInfo.jitterMs}ms jitter",
-                    color = TextSecondary,
-                    fontSize = 9.sp,
-                    fontFamily = FontFamily.Monospace
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun GaugeCard(
-    title: String,
-    score: Float,
-    unit: String,
-    color: Color,
-    modifier: Modifier = Modifier
-) {
-    val animatedScore by animateFloatAsState(
-        targetValue = score,
-        animationSpec = tween(1200, easing = LinearEasing),
-        label = "GaugeScore"
-    )
-
-    Column(
-        modifier = modifier.padding(horizontal = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            modifier = Modifier
-                .size(76.dp)
-                .padding(4.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val strokeWidth = 6.dp.toPx()
-                val radius = (size.minDimension - strokeWidth) / 2
-                val center = Offset(size.width / 2, size.height / 2)
-
-                // Background gauge track
-                drawArc(
-                    color = CardBorderNavy,
-                    startAngle = 135f,
-                    sweepAngle = 270f,
-                    useCenter = false,
-                    topLeft = Offset(center.x - radius, center.y - radius),
-                    size = Size(radius * 2, radius * 2),
-                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                )
-
-                // Active animated gauge sweep
-                val sweep = (animatedScore / 100f) * 270f
-                drawArc(
-                    brush = Brush.sweepGradient(
-                        listOf(color.copy(alpha = 0.5f), color)
-                    ),
-                    startAngle = 135f,
-                    sweepAngle = sweep.coerceIn(0f, 270f),
-                    useCenter = false,
-                    topLeft = Offset(center.x - radius, center.y - radius),
-                    size = Size(radius * 2, radius * 2),
-                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                )
-            }
-
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = "${score.toInt()}$unit",
-                    color = TextPrimary,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = title,
-            color = TextSecondary,
-            fontSize = 9.sp,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center
-        )
-    }
-}
-
-@Composable
-fun BentoQuickScanHero(
-    scanResult: QuickScanResult,
-    onStartScan: () -> Unit,
-    onResetScan: () -> Unit
-) {
-    val infiniteTransition = rememberInfiniteTransition(label = "HeroGlow")
-    val borderGlowAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.3f,
-        targetValue = 0.9f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1500, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "HeroGlowAlpha"
-    )
-
-    val scanLineProgress by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2500, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "ScanLineProgress"
-    )
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(SurfaceNavy, DeepBackground)
-                ),
-                shape = RoundedCornerShape(24.dp)
-            )
-            .drawBehind {
-                val gridSpacing = 40.dp.toPx()
-                val gridColor = CardBorderNavy.copy(alpha = 0.35f)
-
-                var y = 0f
-                while (y < size.height) {
-                    drawLine(
-                        color = gridColor,
-                        start = Offset(0f, y),
-                        end = Offset(size.width, y),
-                        strokeWidth = 1f
-                    )
-                    y += gridSpacing
-                }
-
-                var x = 0f
-                while (x < size.width) {
-                    drawLine(
-                        color = gridColor,
-                        start = Offset(x, 0f),
-                        end = Offset(x, size.height),
-                        strokeWidth = 1f
-                    )
-                    x += gridSpacing
-                }
-
-                if (scanResult.phase != ScanPhase.IDLE && scanResult.phase != ScanPhase.COMPLETED) {
-                    val lineY = size.height * scanLineProgress
-                    drawRect(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                CyanPrimary.copy(alpha = 0.25f),
-                                CyanPrimary,
-                                CyanPrimary.copy(alpha = 0.25f),
-                                Color.Transparent
-                            ),
-                            startY = lineY - 10.dp.toPx(),
-                            endY = lineY + 10.dp.toPx()
-                        ),
-                        topLeft = Offset(0f, lineY - 10.dp.toPx()),
-                        size = Size(size.width, 20.dp.toPx())
-                    )
-                }
-            }
-            .border(
-                1.dp,
-                if (scanResult.phase != ScanPhase.IDLE && scanResult.phase != ScanPhase.COMPLETED)
-                    CyanPrimary.copy(alpha = borderGlowAlpha)
-                else CardBorderNavy,
-                RoundedCornerShape(24.dp)
-            )
-            .padding(20.dp)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Icon(
-                imageVector = Icons.Default.OfflineBolt,
-                contentDescription = null,
-                tint = CyanPrimary,
-                modifier = Modifier
-                    .size(42.dp)
-                    .drawBehind {
-                        drawCircle(
-                            color = CyanPrimary.copy(alpha = 0.2f),
-                            radius = size.minDimension * 0.9f
-                        )
-                    }
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            if (scanResult.phase == ScanPhase.IDLE) {
-                Text(
-                    text = stringResource(R.string.ready_for_quick_scan),
-                    color = TextPrimary,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.quick_scan_desc),
-                    color = TextSecondary,
-                    fontSize = 11.sp,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 12.dp)
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                Button(
-                    onClick = onStartScan,
-                    colors = ButtonDefaults.buttonColors(containerColor = CyanPrimary),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth(0.8f)
-                        .height(46.dp)
-                        .tvFocusable(shape = RoundedCornerShape(16.dp))
-                        .testTag("quick_scan_button")
-                ) {
-                    Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = Color.Black)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.start_quick_scan),
-                        color = Color.Black,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp
-                    )
-                }
-            } else if (scanResult.phase != ScanPhase.COMPLETED) {
-                Text(
-                    text = when (scanResult.phase) {
-                        ScanPhase.STORAGE_CHECK -> stringResource(R.string.scan_phase_storage)
-                        ScanPhase.MEM_ANALYZE -> stringResource(R.string.scan_phase_memory)
-                        ScanPhase.NETWORK_PING -> stringResource(R.string.scan_phase_network)
-                        ScanPhase.GHOST_HUNT -> stringResource(R.string.scan_phase_ghost)
-                        else -> stringResource(R.string.scan_phase_init)
-                    },
-                    color = TextPrimary,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                LinearProgressIndicator(
-                    progress = { scanResult.progress },
-                    modifier = Modifier
-                        .fillMaxWidth(0.9f)
-                        .height(6.dp)
-                        .clip(CircleShape),
-                    color = CyanPrimary,
-                    trackColor = CardBorderNavy
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = scanResult.diagnosticSummary,
-                    color = CyanPrimary,
-                    fontSize = 10.sp,
-                    fontFamily = FontFamily.Monospace,
-                    textAlign = TextAlign.Center
-                )
-            } else {
-                // Completed!
-                Text(
-                    text = stringResource(R.string.scan_report_healthy),
-                    color = HealthyGreen,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = stringResource(R.string.scan_report_healthy_desc),
-                    color = TextPrimary,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 14.dp)
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = stringResource(R.string.scan_report_network_desc),
-                    color = TextSecondary,
-                    fontSize = 11.sp,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 14.dp)
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(0.9f),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = onResetScan,
-                        border = BorderStroke(1.dp, CardBorderNavy),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .tvFocusable(shape = RoundedCornerShape(12.dp))
-                    ) {
-                        Text(text = stringResource(R.string.reset_report), color = TextSecondary, fontSize = 11.sp)
-                    }
-                    Button(
-                        onClick = onStartScan,
-                        colors = ButtonDefaults.buttonColors(containerColor = CyanPrimary),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .tvFocusable(shape = RoundedCornerShape(12.dp))
-                    ) {
-                        Text(text = stringResource(R.string.re_run_scan), color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
+private fun GuideItem(title: String, desc: String) {
+    Column {
+        Text(text = title, style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+        Text(text = desc, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
     }
 }
