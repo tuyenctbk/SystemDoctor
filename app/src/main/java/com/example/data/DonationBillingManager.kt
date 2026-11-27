@@ -116,6 +116,7 @@ class DonationBillingManager(
                     .enableOneTimeProducts()
                     .build()
             )
+            .enableAutoServiceReconnection()
             .build()
     }
 
@@ -206,9 +207,9 @@ class DonationBillingManager(
             .setProductList(productList)
             .build()
 
-        billingClient.queryProductDetailsAsync(params) { billingResult, productDetailsList ->
+        billingClient.queryProductDetailsAsync(params) { billingResult, queryResult ->
             if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
-                val byId = productDetailsList.associateBy { it.productId }
+                val byId = queryResult.productDetailsList.associateBy { it.productId }
                 val updatedTiers = DEFAULT_TIERS.map { tier ->
                     val details = byId[tier.productId]
                     val livePrice = details?.oneTimePurchaseOfferDetails?.formattedPrice
@@ -328,10 +329,10 @@ class DonationBillingManager(
                 val params = QueryProductDetailsParams.newBuilder()
                     .setProductList(listOf(product))
                     .build()
-                billingClient.queryProductDetailsAsync(params) { result, list ->
+                billingClient.queryProductDetailsAsync(params) { result, queryResult ->
                     if (cont.isActive) {
                         if (result.responseCode == BillingClient.BillingResponseCode.OK) {
-                            cont.resume(list.firstOrNull())
+                            cont.resume(queryResult.productDetailsList.firstOrNull())
                         } else {
                             cont.resume(null)
                         }
