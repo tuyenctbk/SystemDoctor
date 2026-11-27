@@ -35,7 +35,7 @@
     <string name="gauge_help_storage_title">Opslagconditie</string>
     <string name="gauge_help_storage_desc">Bewaakt beschikbare flashruimte en cache-opbouw. Hogere scores betekenen gezonde vrije ruimte.</string>
     <string name="gauge_help_memory_title">Geheugenbelasting</string>
-    <string name="gauge_help_memory_desc">Actueel percentage gebruikt RAM. Onder 85% blijven voorkomt haperingen bij 4K-streaming.</string>
+    <string name="gauge_help_memory_desc" formatted="false">Actueel percentage gebruikt RAM. Onder 85% blijven voorkomt haperingen bij 4K-streaming.</string>
     <string name="gauge_help_network_title">Netwerkkwaliteit</string>
     <string name="gauge_help_network_desc">Realtime latentie-stabiliteit en jitter-index gemeten naar edge-servers.</string>
     <string name="close_guide">Sluit uitleg</string>
@@ -236,7 +236,7 @@
     <string name="onboarding_desc_diagnostics">Controleer CPU-temperaturen, batterijlading en cycli, verversingssnelheid en HTTP-snelheidsmeters.</string>
     <string name="onboarding_title_hunter">Opslaganalysator &amp; cache-opruimer</string>
     <string name="onboarding_desc_hunter">Vind grote bestanden en restcaches en maak veilig TV-opslagruimte vrij met één klik.</string>
-    <string name="onboarding_title_ready">100% reclamevrij &amp; altijd alert</string>
+    <string name="onboarding_title_ready" formatted="false">100% reclamevrij &amp; altijd alert</string>
     <string name="onboarding_desc_ready">Optionele geplande achtergrondcontroles waarschuwen voordat opslag of RAM het afspelen vertraagt.</string>
     <string name="onboarding_action_next">VOLGENDE</string>
     <string name="onboarding_action_back">TERUG</string>
@@ -347,7 +347,7 @@
     <string name="donate_header_action">Ontwikkeling steunen</string>
     <string name="supporter_badge_label">ACTIEVE SUPPORTER</string>
     <string name="donate_dialog_title">Steun System Doctor</string>
-    <string name="donate_dialog_subtitle">100% onafhankelijk, offline &amp; reclamevrij. Vrijwillige bijdragen helpen updates en TV-tests financieren.</string>
+    <string name="donate_dialog_subtitle" formatted="false">100% onafhankelijk, offline &amp; reclamevrij. Vrijwillige bijdragen helpen updates en TV-tests financieren.</string>
     <string name="donate_tab_play">Google Play</string>
     <string name="donate_tab_paypal">PayPal &amp; QR</string>
     <string name="donate_tab_kofi">Ko-fi</string>
@@ -374,12 +374,12 @@
     <string name="donate_kofi_note">Steun onafhankelijke ontwikkeling op Ko-fi. Scan de QR op TV of open in browser.</string>
     <string name="donate_kofi_open">OPEN KO-FI</string>
     <string name="donate_banner_title">Werkt je TV merkbaar soepeler?</string>
-    <string name="donate_banner_desc">System Doctor is 100% reclamevrij. Steun onafhankelijke ontwikkeling wanneer je wilt.</string>
+    <string name="donate_banner_desc" formatted="false">System Doctor is 100% reclamevrij. Steun onafhankelijke ontwikkeling wanneer je wilt.</string>
     <string name="donate_banner_cta">STEUN</string>
     <string name="donate_dismiss">Sluiten</string>
     <string name="donate_post_op_prompt">Heeft het geholpen? Trakteer op een koffie om System Doctor reclamevrij te houden.</string>
     <string name="donate_settings_title">STEUN ONAFHANKELIJKE ONTWIKKELING</string>
-    <string name="donate_settings_badge">100% OFFLINE &amp; RECLAMEVRIJ</string>
+    <string name="donate_settings_badge" formatted="false">100% OFFLINE &amp; RECLAMEVRIJ</string>
     <string name="donate_settings_desc">Zelfstandig gebouwd zonder advertenties of tracking. Kies Google Play, PayPal QR of Ko-fi.</string>
     <string name="donate_settings_supporter_desc">Bedankt dat je Actieve Supporter bent! Jouw bijdrage maakt doorlopende Smart TV-updates mogelijk.</string>
     <string name="donate_settings_action">DONEREN / FOOI</string>

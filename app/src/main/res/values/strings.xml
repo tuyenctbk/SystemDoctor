@@ -35,7 +35,7 @@
     <string name="gauge_help_storage_title">Storage Health</string>
     <string name="gauge_help_storage_desc">Monitors available flash space and cache buildup. Higher scores indicate healthier free capacity.</string>
     <string name="gauge_help_memory_title">Memory Load</string>
-    <string name="gauge_help_memory_desc">Live percentage of allocated RAM. Staying below 85% helps prevent frame drops during 4K streaming.</string>
+    <string name="gauge_help_memory_desc" formatted="false">Live percentage of allocated RAM. Staying below 85% helps prevent frame drops during 4K streaming.</string>
     <string name="gauge_help_network_title">Network Quality</string>
     <string name="gauge_help_network_desc">Real-time latency stability and jitter index measured against edge servers.</string>
     <string name="close_guide">Close guide</string>
@@ -236,7 +236,7 @@
     <string name="onboarding_desc_diagnostics">Run system API checks for CPU thermals, battery charge and cycle health, refresh rates, and HTTP speed gauges.</string>
     <string name="onboarding_title_hunter">Storage Analyzer &amp; Cache Cleaner</string>
     <string name="onboarding_desc_hunter">Locate large files and residual cache folders, then reclaim internal storage safely in one click.</string>
-    <string name="onboarding_title_ready">100% Ad-Free &amp; Always Watching</string>
+    <string name="onboarding_title_ready" formatted="false">100% Ad-Free &amp; Always Watching</string>
     <string name="onboarding_desc_ready">Optional scheduled background checks alert you before low storage or high RAM load affects playback.</string>
     <string name="onboarding_action_next">NEXT</string>
     <string name="onboarding_action_back">BACK</string>
@@ -347,7 +347,7 @@
     <string name="donate_header_action">Support Development</string>
     <string name="supporter_badge_label">ACTIVE SUPPORTER</string>
     <string name="donate_dialog_title">Support System Doctor</string>
-    <string name="donate_dialog_subtitle">100% Independent, Offline &amp; Ad-Free. Voluntary tips help fund updates and TV device testing.</string>
+    <string name="donate_dialog_subtitle" formatted="false">100% Independent, Offline &amp; Ad-Free. Voluntary tips help fund updates and TV device testing.</string>
     <string name="donate_tab_play">Google Play</string>
     <string name="donate_tab_paypal">PayPal &amp; QR</string>
     <string name="donate_tab_kofi">Ko-fi</string>
@@ -374,12 +374,12 @@
     <string name="donate_kofi_note">Support open-source &amp; indie development on Ko-fi. Scan the QR code on TV or open in browser.</string>
     <string name="donate_kofi_open">OPEN KO-FI</string>
     <string name="donate_banner_title">Enjoying a smoother TV?</string>
-    <string name="donate_banner_desc">System Doctor is 100% ad-free. Support independent development anytime.</string>
+    <string name="donate_banner_desc" formatted="false">System Doctor is 100% ad-free. Support independent development anytime.</string>
     <string name="donate_banner_cta">SUPPORT</string>
     <string name="donate_dismiss">Dismiss</string>
     <string name="donate_post_op_prompt">Saved your day? Buy the dev a coffee to keep System Doctor ad-free.</string>
     <string name="donate_settings_title">SUPPORT INDEPENDENT DEVELOPMENT</string>
-    <string name="donate_settings_badge">100% OFFLINE &amp; AD-FREE</string>
+    <string name="donate_settings_badge" formatted="false">100% OFFLINE &amp; AD-FREE</string>
     <string name="donate_settings_desc">Built independently with zero ads and zero tracking. Choose Google Play, PayPal QR, or Ko-fi to help keep updates coming.</string>
     <string name="donate_settings_supporter_desc">Thank you for being an Active Supporter! Your contribution directly powers ongoing Smart TV updates.</string>
     <string name="donate_settings_action">DONATE / TIP JAR</string>

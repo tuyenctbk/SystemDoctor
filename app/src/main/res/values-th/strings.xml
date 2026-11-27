@@ -35,7 +35,7 @@
     <string name="gauge_help_storage_title">สุขภาพพื้นที่จัดเก็บ</string>
     <string name="gauge_help_storage_desc">ติดตามพื้นที่แฟลชที่เหลือและการสะสมของแคช คะแนนสูงแสดงว่าพื้นที่ว่างยังเพียงพอ</string>
     <string name="gauge_help_memory_title">ภาระหน่วยความจำ</string>
-    <string name="gauge_help_memory_desc">เปอร์เซ็นต์การใช้งาน RAM แบบเรียลไทม์ การรักษาระดับต่ำกว่า 85% ช่วยลดอาการกระตุกในวิดีโอ 4K</string>
+    <string name="gauge_help_memory_desc" formatted="false">เปอร์เซ็นต์การใช้งาน RAM แบบเรียลไทม์ การรักษาระดับต่ำกว่า 85% ช่วยลดอาการกระตุกในวิดีโอ 4K</string>
     <string name="gauge_help_network_title">คุณภาพเครือข่าย</string>
     <string name="gauge_help_network_desc">ความเสถียรของความหน่วงและค่า jitter ที่วัดเทียบกับเซิร์ฟเวอร์ปลายทาง</string>
     <string name="close_guide">ปิดคู่มือ</string>
@@ -236,7 +236,7 @@
     <string name="onboarding_desc_diagnostics">ตรวจอุณหภูมิ CPU ระดับแบตเตอรี่และรอบชาร์จ อัตรารีเฟรช และมาตรวัดความเร็ว HTTP ผ่าน API ระบบ</string>
     <string name="onboarding_title_hunter">วิเคราะห์พื้นที่และล้างแคช</string>
     <string name="onboarding_desc_hunter">ค้นหาไฟล์ขนาดใหญ่และโฟลเดอร์แคชที่ตกค้าง แล้วเรียกคืนพื้นที่เก็บข้อมูลอย่างปลอดภัยในคลิกเดียว</string>
-    <string name="onboarding_title_ready">ไร้โฆษณา 100% และเฝ้าระวังตลอดเวลา</string>
+    <string name="onboarding_title_ready" formatted="false">ไร้โฆษณา 100% และเฝ้าระวังตลอดเวลา</string>
     <string name="onboarding_desc_ready">การตรวจเช็กตามกำหนดเวลาช่วยให้คุณรู้ล่วงหน้าก่อนที่พื้นที่หรือ RAM เต็มจะกระทบการรับชม</string>
     <string name="onboarding_action_next">ถัดไป</string>
     <string name="onboarding_action_back">ย้อนกลับ</string>
@@ -347,7 +347,7 @@
     <string name="donate_header_action">สนับสนุนผู้พัฒนา</string>
     <string name="supporter_badge_label">ผู้สนับสนุน</string>
     <string name="donate_dialog_title">สนับสนุน System Doctor</string>
-    <string name="donate_dialog_subtitle">พัฒนาอิสระ 100% ใช้งานออฟไลน์และไม่มีโฆษณา เงินสนับสนุนช่วยพัฒนาและทดสอบอุปกรณ์ทีวี</string>
+    <string name="donate_dialog_subtitle" formatted="false">พัฒนาอิสระ 100% ใช้งานออฟไลน์และไม่มีโฆษณา เงินสนับสนุนช่วยพัฒนาและทดสอบอุปกรณ์ทีวี</string>
     <string name="donate_tab_play">Google Play</string>
     <string name="donate_tab_paypal">PayPal &amp; QR</string>
     <string name="donate_tab_kofi">Ko-fi</string>
@@ -374,12 +374,12 @@
     <string name="donate_kofi_note">สนับสนุนนักพัฒนาอิสระบน Ko-fi สแกน QR บนทีวีหรือเปิดในเบราว์เซอร์</string>
     <string name="donate_kofi_open">เปิด KO-FI</string>
     <string name="donate_banner_title">ทีวีลื่นไหลขึ้นไหม?</string>
-    <string name="donate_banner_desc">System Doctor ไม่มีโฆษณา 100% สามารถสนับสนุนนักพัฒนาอิสระได้ทุกเมื่อ</string>
+    <string name="donate_banner_desc" formatted="false">System Doctor ไม่มีโฆษณา 100% สามารถสนับสนุนนักพัฒนาอิสระได้ทุกเมื่อ</string>
     <string name="donate_banner_cta">สนับสนุน</string>
     <string name="donate_dismiss">ปิด</string>
     <string name="donate_post_op_prompt">ช่วยคุณได้ไหม? เลี้ยงกาแฟเพื่อให้แอปปลอดโฆษณาต่อไป</string>
     <string name="donate_settings_title">สนับสนุนนักพัฒนาอิสระ</string>
-    <string name="donate_settings_badge">ออฟไลน์ 100% &amp; ไร้โฆษณา</string>
+    <string name="donate_settings_badge" formatted="false">ออฟไลน์ 100% &amp; ไร้โฆษณา</string>
     <string name="donate_settings_desc">สร้างโดยผู้พัฒนาอิสระ ไม่มีโฆษณาและการติดตาม เลือกสนับสนุนผ่าน Google Play, PayPal QR หรือ Ko-fi</string>
     <string name="donate_settings_supporter_desc">ขอบคุณที่เป็นผู้สนับสนุน! แรงใจของคุณช่วยให้ Smart TV ได้รับการอัปเดตอย่างต่อเนื่อง</string>
     <string name="donate_settings_action">บริจาค / ให้ทิป</string>

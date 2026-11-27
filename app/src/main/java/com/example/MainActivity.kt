@@ -5,9 +5,11 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color as AndroidColor
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -44,18 +46,16 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.PeriodicWorkRequestBuilder
-import androidx.work.WorkManager
 import com.example.data.BillingFeedbackEvent
 import com.example.data.DonationPromptTrigger
-import com.example.data.OptimizationWorker
 import com.example.data.findActivity
 import com.example.model.formatByteSize
 import com.example.ui.components.DonationDialog
@@ -79,7 +79,6 @@ import com.example.ui.theme.SurfaceElevated
 import com.example.ui.theme.TextPrimary
 import com.example.viewmodel.SystemViewModel
 import kotlinx.coroutines.launch
-import java.util.concurrent.TimeUnit
 
 enum class DocTab {
     DASHBOARD,
@@ -99,27 +98,28 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-
-        try {
-            val prefs = getSharedPreferences("system_doctor_prefs", Context.MODE_PRIVATE)
-            val wm = WorkManager.getInstance(applicationContext)
-            if (prefs.getBoolean("auto_optimize_on_boot", true)) {
-                val workRequest = PeriodicWorkRequestBuilder<OptimizationWorker>(
-                    1, TimeUnit.HOURS
-                ).build()
-                wm.enqueueUniquePeriodicWork(
-                    SystemViewModel.PERIODIC_OPT_WORK_NAME,
-                    ExistingPeriodicWorkPolicy.KEEP,
-                    workRequest
-                )
-            } else {
-                wm.cancelUniqueWork(SystemViewModel.PERIODIC_OPT_WORK_NAME)
-            }
-        } catch (_: Exception) { }
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+        )
 
         setContent {
-            MyApplicationTheme(darkTheme = viewModel.isDarkMode) {
+            val isDark = viewModel.isDarkMode
+            LaunchedEffect(isDark) {
+                enableEdgeToEdge(
+                    statusBarStyle = if (isDark) {
+                        SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                    },
+                    navigationBarStyle = if (isDark) {
+                        SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                    }
+                )
+            }
+            MyApplicationTheme(darkTheme = isDark) {
                 SystemDoctorRoot(viewModel = viewModel, activity = this@MainActivity)
             }
         }
@@ -130,7 +130,7 @@ class MainActivity : ComponentActivity() {
 fun SystemDoctorRoot(viewModel: SystemViewModel, activity: Activity? = null) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("system_doctor_prefs", Context.MODE_PRIVATE) }
-    var launchStage by remember { mutableStateOf(AppLaunchStage.SPLASH) }
+    var launchStage by rememberSaveable { mutableStateOf(AppLaunchStage.SPLASH) }
 
     AnimatedContent(
         targetState = launchStage,
@@ -151,7 +151,7 @@ fun SystemDoctorRoot(viewModel: SystemViewModel, activity: Activity? = null) {
             AppLaunchStage.ONBOARDING -> {
                 OnboardingScreen(
                     onFinished = {
-                        prefs.edit().putBoolean("onboarding_completed", true).apply()
+                        prefs.edit { putBoolean("onboarding_completed", true) }
                         launchStage = AppLaunchStage.MAIN
                     }
                 )
@@ -191,19 +191,14 @@ fun SystemDoctorApp(viewModel: SystemViewModel, activity: Activity? = null) {
             if (!granted) {
                 val prefs = context.getSharedPreferences("system_doctor_prefs", Context.MODE_PRIVATE)
                 if (!prefs.getBoolean("notif_permission_prompted", false)) {
-                    prefs.edit().putBoolean("notif_permission_prompted", true).apply()
+                    prefs.edit { putBoolean("notif_permission_prompted", true) }
                     notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
             }
         }
     }
 
-    var currentTab by remember { mutableStateOf(DocTab.DASHBOARD) }
-
-    // Return to Dashboard on Back press from secondary tabs
-    BackHandler(enabled = currentTab != DocTab.DASHBOARD) {
-        currentTab = DocTab.DASHBOARD
-    }
+    var currentTab by rememberSaveable { mutableStateOf(DocTab.DASHBOARD) }
 
     // Collect ViewModel state flows
     val storageInfo by viewModel.storageInfo.collectAsStateWithLifecycle()
@@ -213,7 +208,6 @@ fun SystemDoctorApp(viewModel: SystemViewModel, activity: Activity? = null) {
     val connectionInfo by viewModel.connectionInfo.collectAsStateWithLifecycle()
     val cacheDirectories by viewModel.cacheDirectories.collectAsStateWithLifecycle()
     val optimizationResult by viewModel.optimizationResult.collectAsStateWithLifecycle()
-    val isMeasuringNetwork by viewModel.isMeasuringNetwork.collectAsStateWithLifecycle()
     val largeFiles by viewModel.largeFiles.collectAsStateWithLifecycle()
     val installedApps by viewModel.installedApps.collectAsStateWithLifecycle()
     val remoteBattery by viewModel.remoteBattery.collectAsStateWithLifecycle()
@@ -226,7 +220,19 @@ fun SystemDoctorApp(viewModel: SystemViewModel, activity: Activity? = null) {
     val billingState by viewModel.billingState.collectAsStateWithLifecycle()
     val donationEngagement by viewModel.donationEngagement.collectAsStateWithLifecycle()
 
-    var showDonationDialog by remember { mutableStateOf(false) }
+    val isSupporter = billingState.isSupporter || donationEngagement.isSupporter
+    var showDonationDialog by rememberSaveable { mutableStateOf(false) }
+
+    // Fullscreen diagnostic overlays (saved across config changes & rendered over Scaffold to preserve scroll state)
+    var activePixelTestIndex by rememberSaveable { mutableIntStateOf(-1) }
+    var activeStrobeOverlay by rememberSaveable { mutableStateOf(false) }
+    var activeColorCycle by rememberSaveable { mutableStateOf(false) }
+    val hasFullscreenOverlay = activeColorCycle || activePixelTestIndex >= 0 || activeStrobeOverlay
+
+    // Return to Dashboard on Back press from secondary tabs (only when no fullscreen overlay is active)
+    BackHandler(enabled = currentTab != DocTab.DASHBOARD && !hasFullscreenOverlay) {
+        currentTab = DocTab.DASHBOARD
+    }
 
     DisposableEffect(resolvedActivity) {
         if (resolvedActivity != null) {
@@ -266,36 +272,16 @@ fun SystemDoctorApp(viewModel: SystemViewModel, activity: Activity? = null) {
     }
     LaunchedEffect(pendingUninstallTick) {
         if (pendingUninstallTick > 0) {
-            val next = pendingUninstallQueue.removeFirstOrNull()
-            if (next != null) {
+            while (pendingUninstallQueue.isNotEmpty()) {
+                val next = pendingUninstallQueue.removeFirstOrNull() ?: break
                 try {
                     sequentialUninstallLauncher.launch(next)
-                } catch (_: Exception) { }
+                    break
+                } catch (_: Exception) {
+                    // Continue draining remaining uninstall intents if one fails to launch
+                }
             }
         }
-    }
-
-    // Fullscreen diagnostic overlays
-    var activePixelTestIndex by remember { mutableIntStateOf(-1) }
-    var activeStrobeOverlay by remember { mutableStateOf(false) }
-    var activeColorCycle by remember { mutableStateOf(false) }
-
-    if (activeColorCycle) {
-        ColorCycleOverlay(onDismiss = { activeColorCycle = false })
-        return
-    }
-
-    if (activePixelTestIndex >= 0) {
-        DeadPixelTestOverlay(
-            colorIndex = activePixelTestIndex,
-            onDismiss = { activePixelTestIndex = -1 }
-        )
-        return
-    }
-
-    if (activeStrobeOverlay) {
-        StrobeRepairOverlay(onDismiss = { activeStrobeOverlay = false })
-        return
     }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize().background(DeepBackground)) {
@@ -346,7 +332,7 @@ fun SystemDoctorApp(viewModel: SystemViewModel, activity: Activity? = null) {
                     Box(modifier = Modifier.padding(horizontal = 16.dp)) {
                         HeaderWidget(
                             remoteInfo = remoteBattery,
-                            isSupporter = billingState.isSupporter || donationEngagement.isSupporter,
+                            isSupporter = isSupporter,
                             onOpenDonate = { showDonationDialog = true },
                             onRefresh = {
                                 viewModel.refreshAllMetrics()
@@ -388,8 +374,9 @@ fun SystemDoctorApp(viewModel: SystemViewModel, activity: Activity? = null) {
                                             }
                                         },
                                         onQuickOptimize = {
-                                            viewModel.runPerformanceOptimizer()
-                                            showFeedback(context.getString(R.string.toast_memory_reclaimed))
+                                            viewModel.runPerformanceOptimizer {
+                                                showFeedback(context.getString(R.string.toast_memory_reclaimed))
+                                            }
                                         },
                                         showSupportBanner = donationEngagement.showHomeBanner,
                                         showPostOpSupport = donationEngagement.showPostOperationCard,
@@ -406,27 +393,41 @@ fun SystemDoctorApp(viewModel: SystemViewModel, activity: Activity? = null) {
                                         largeFiles = largeFiles,
                                         onScanStorage = { viewModel.runStorageAnalyzerScan() },
                                         onPurgeCache = {
-                                            val freed = viewModel.clearCacheAndGhostFiles()
-                                            if (freed > 0L) {
-                                                showFeedback(
-                                                    context.getString(
-                                                        R.string.toast_reclaimed_format,
-                                                        formatByteSize(freed)
+                                            viewModel.clearCacheAndGhostFiles { freed ->
+                                                if (freed > 0L) {
+                                                    showFeedback(
+                                                        context.getString(
+                                                            R.string.toast_reclaimed_format,
+                                                            formatByteSize(freed)
+                                                        )
                                                     )
-                                                )
-                                            } else {
-                                                showFeedback(context.getString(R.string.storage_analyzer_nothing_to_clear))
+                                                } else {
+                                                    showFeedback(context.getString(R.string.storage_analyzer_nothing_to_clear))
+                                                }
                                             }
                                         },
                                         onSelectFilter = { viewModel.setStorageFilter(it) },
                                         onDismissReclaimed = { viewModel.dismissReclaimedBanner() },
                                         onClearDirectory = { dir ->
-                                            viewModel.clearCacheDirectory(dir)
-                                            showFeedback(context.getString(R.string.toast_dir_cleared))
+                                            viewModel.clearCacheDirectory(dir) { freed ->
+                                                if (freed > 0L) {
+                                                    showFeedback(
+                                                        context.getString(
+                                                            R.string.toast_reclaimed_format,
+                                                            formatByteSize(freed)
+                                                        )
+                                                    )
+                                                } else {
+                                                    showFeedback(context.getString(R.string.toast_dir_cleared))
+                                                }
+                                            }
                                         },
                                         onDeleteFile = { file ->
-                                            viewModel.removeLargeFile(file)
-                                            showFeedback(context.getString(R.string.toast_file_purged_format, file.fileName))
+                                            viewModel.removeLargeFile(file) { deleted ->
+                                                if (deleted) {
+                                                    showFeedback(context.getString(R.string.toast_file_purged_format, file.fileName))
+                                                }
+                                            }
                                         },
                                         showPostOpSupport = donationEngagement.showPostOperationCard,
                                         onOpenDonate = { showDonationDialog = true }
@@ -442,10 +443,15 @@ fun SystemDoctorApp(viewModel: SystemViewModel, activity: Activity? = null) {
                                         currentSortType = viewModel.currentSortType,
                                         onSortTypeChange = { viewModel.setSortType(it) },
                                         onOptimizeMemory = {
-                                            viewModel.runPerformanceOptimizer()
-                                            showFeedback(context.getString(R.string.toast_memory_reclaimed))
+                                            viewModel.runPerformanceOptimizer {
+                                                showFeedback(context.getString(R.string.toast_memory_reclaimed))
+                                            }
                                         },
-                                        onToggleApp = { viewModel.toggleAppSelection(it) },
+                                        onToggleApp = { app ->
+                                            viewModel.toggleAppSelection(app) {
+                                                showFeedback(context.getString(R.string.toast_select_app_limit))
+                                            }
+                                        },
                                         onHibernate = { app ->
                                             viewModel.hibernateApp(app.packageName)
                                             showFeedback(context.getString(R.string.toast_hibernated))
@@ -472,15 +478,16 @@ fun SystemDoctorApp(viewModel: SystemViewModel, activity: Activity? = null) {
                                         permissionAudits = permissionAudits,
                                         autoOptimize = viewModel.autoOptimizeOnBoot,
                                         isDarkMode = viewModel.isDarkMode,
-                                        isSupporter = billingState.isSupporter || donationEngagement.isSupporter,
+                                        isSupporter = isSupporter,
                                         onRunHardwareDiagnostic = {
                                             viewModel.runHardwareDiagnostic {
                                                 showFeedback(context.getString(R.string.toast_hw_diag_complete))
                                             }
                                         },
                                         onRefreshBatteryHealth = {
-                                            viewModel.refreshBatteryHealth()
-                                            showFeedback(context.getString(R.string.toast_bat_health_refreshed))
+                                            viewModel.refreshBatteryHealth {
+                                                showFeedback(context.getString(R.string.toast_bat_health_refreshed))
+                                            }
                                         },
                                         onRunNetworkDiagnostic = {
                                             viewModel.runNetworkDiagnostic {
@@ -506,10 +513,22 @@ fun SystemDoctorApp(viewModel: SystemViewModel, activity: Activity? = null) {
             }
         }
 
+        // Fullscreen diagnostic overlays rendered above Scaffold so Diagnostics scroll state is preserved
+        if (activeColorCycle) {
+            ColorCycleOverlay(onDismiss = { activeColorCycle = false })
+        } else if (activePixelTestIndex >= 0) {
+            DeadPixelTestOverlay(
+                colorIndex = activePixelTestIndex,
+                onDismiss = { activePixelTestIndex = -1 }
+            )
+        } else if (activeStrobeOverlay) {
+            StrobeRepairOverlay(onDismiss = { activeStrobeOverlay = false })
+        }
+
         // Multi-Channel Donation Dialog (Google Play Billing via verified MainActivity session, PayPal + QR, Ko-fi + QR)
         if (showDonationDialog) {
             DonationDialog(
-                billingState = billingState,
+                billingState = billingState.copy(isSupporter = isSupporter),
                 onSelectPlayTier = { tier -> viewModel.launchPlayDonation(resolvedActivity ?: context, tier) },
                 onFeedback = { msg -> showFeedback(msg) },
                 onDismiss = { showDonationDialog = false }

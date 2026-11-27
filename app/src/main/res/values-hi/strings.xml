@@ -35,7 +35,7 @@
     <string name="gauge_help_storage_title">स्टोरेज स्वास्थ्य</string>
     <string name="gauge_help_storage_desc">उपलब्ध फ्लैश स्थान और कैश जमाव की निगरानी करता है। उच्च स्कोर बेहतर मुक्त क्षमता दर्शाता है।</string>
     <string name="gauge_help_memory_title">मेमोरी लोड</string>
-    <string name="gauge_help_memory_desc">उपयोग की जा रही RAM का लाइव प्रतिशत। 85% से कम रहना 4K स्ट्रीमिंग को सुचारु रखता है।</string>
+    <string name="gauge_help_memory_desc" formatted="false">उपयोग की जा रही RAM का लाइव प्रतिशत। 85% से कम रहना 4K स्ट्रीमिंग को सुचारु रखता है।</string>
     <string name="gauge_help_network_title">नेटवर्क गुणवत्ता</string>
     <string name="gauge_help_network_desc">एज सर्वर के विरुद्ध मापी गई लाइव लेटेंसी स्थिरता और जिटर सूचकांक।</string>
     <string name="close_guide">गाइड बंद करें</string>
@@ -236,7 +236,7 @@
     <string name="onboarding_desc_diagnostics">CPU तापमान, बैटरी चार्ज और साइकिल स्वास्थ्य, रिफ्रेश रेट व HTTP गति गेज सिस्टम API से जांचें।</string>
     <string name="onboarding_title_hunter">स्टोरेज एनालाइज़र और कैश क्लीनर</string>
     <string name="onboarding_desc_hunter">बड़ी फ़ाइलें और बचे हुए कैश फ़ोल्डर खोजें और एक क्लिक में सुरक्षित रूप से स्टोरेज खाली करें।</string>
-    <string name="onboarding_title_ready">100% विज्ञापन-मुक्त और सदैव सतर्क</string>
+    <string name="onboarding_title_ready" formatted="false">100% विज्ञापन-मुक्त और सदैव सतर्क</string>
     <string name="onboarding_desc_ready">वैकल्पिक निर्धारित जांचें कम स्टोरेज या अधिक RAM से प्लेबैक प्रभावित होने से पहले सतर्क करती हैं।</string>
     <string name="onboarding_action_next">आगे</string>
     <string name="onboarding_action_back">पीछे</string>
@@ -347,7 +347,7 @@
     <string name="donate_header_action">विकास का समर्थन करें</string>
     <string name="supporter_badge_label">सक्रिय समर्थक</string>
     <string name="donate_dialog_title">System Doctor का समर्थन करें</string>
-    <string name="donate_dialog_subtitle">100% स्वतंत्र, ऑफ़लाइन और विज्ञापन-मुक्त। स्वैच्छिक योगदान अपडेट और टीवी परीक्षण में मदद करते हैं।</string>
+    <string name="donate_dialog_subtitle" formatted="false">100% स्वतंत्र, ऑफ़लाइन और विज्ञापन-मुक्त। स्वैच्छिक योगदान अपडेट और टीवी परीक्षण में मदद करते हैं।</string>
     <string name="donate_tab_play">Google Play</string>
     <string name="donate_tab_paypal">PayPal और QR</string>
     <string name="donate_tab_kofi">Ko-fi</string>
@@ -374,12 +374,12 @@
     <string name="donate_kofi_note">Ko-fi पर स्वतंत्र विकास का समर्थन करें। टीवी पर QR स्कैन करें या ब्राउज़र में खोलें।</string>
     <string name="donate_kofi_open">KO-FI खोलें</string>
     <string name="donate_banner_title">क्या टीवी पहले से स्मूथ चल रहा है?</string>
-    <string name="donate_banner_desc">System Doctor 100% विज्ञापन-मुक्त है। स्वतंत्र विकास को कभी भी समर्थन दें।</string>
+    <string name="donate_banner_desc" formatted="false">System Doctor 100% विज्ञापन-मुक्त है। स्वतंत्र विकास को कभी भी समर्थन दें।</string>
     <string name="donate_banner_cta">समर्थन करें</string>
     <string name="donate_dismiss">बंद करें</string>
     <string name="donate_post_op_prompt">आज मदद मिली? ऐप को विज्ञापन-मुक्त रखने के लिए एक कॉफ़ी भेंट करें।</string>
     <string name="donate_settings_title">स्वतंत्र विकास का समर्थन करें</string>
-    <string name="donate_settings_badge">100% ऑफ़लाइन व विज्ञापन-मुक्त</string>
+    <string name="donate_settings_badge" formatted="false">100% ऑफ़लाइन व विज्ञापन-मुक्त</string>
     <string name="donate_settings_desc">विज्ञापन और ट्रैकिंग के बिना स्वतंत्र रूप से निर्मित। Google Play, PayPal QR या Ko-fi चुनें।</string>
     <string name="donate_settings_supporter_desc">सक्रिय समर्थक बनने के लिए धन्यवाद! आपका योगदान स्मार्ट टीवी अपडेट को सशक्त बनाता है।</string>
     <string name="donate_settings_action">दान / टिप दें</string>

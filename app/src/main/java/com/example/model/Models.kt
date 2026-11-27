@@ -18,7 +18,7 @@ enum class StorageFilter {
     OTHER
 }
 
-enum class ThermalState(@StringRes val labelRes: Int) {
+enum class ThermalState(@param:StringRes val labelRes: Int) {
     NOMINAL(R.string.thermal_nominal),
     LIGHT(R.string.thermal_light),
     MODERATE(R.string.thermal_moderate),
@@ -27,7 +27,7 @@ enum class ThermalState(@StringRes val labelRes: Int) {
     EMERGENCY(R.string.thermal_emergency)
 }
 
-enum class ThermalSource(@StringRes val labelRes: Int) {
+enum class ThermalSource(@param:StringRes val labelRes: Int) {
     HARDWARE_PROPERTIES(R.string.thermal_source_hpm),
     KERNEL_ZONE(R.string.thermal_source_kernel_zone),
     KERNEL_SENSOR(R.string.thermal_source_kernel_sensor),
@@ -35,7 +35,7 @@ enum class ThermalSource(@StringRes val labelRes: Int) {
     POWER_MANAGER(R.string.thermal_source_power_manager)
 }
 
-enum class NetworkTransport(@StringRes val labelRes: Int) {
+enum class NetworkTransport(@param:StringRes val labelRes: Int) {
     ETHERNET(R.string.transport_ethernet),
     WIFI(R.string.transport_wifi),
     CELLULAR(R.string.transport_cellular),
@@ -44,7 +44,7 @@ enum class NetworkTransport(@StringRes val labelRes: Int) {
     OFFLINE(R.string.transport_offline)
 }
 
-enum class BatteryChargingState(@StringRes val labelRes: Int) {
+enum class BatteryChargingState(@param:StringRes val labelRes: Int) {
     AC_POWER(R.string.bat_status_ac),
     CHARGING(R.string.bat_status_charging),
     FULL(R.string.bat_status_full),
@@ -53,7 +53,7 @@ enum class BatteryChargingState(@StringRes val labelRes: Int) {
     UNKNOWN(R.string.bat_status_unknown)
 }
 
-enum class BatteryPowerSource(@StringRes val labelRes: Int) {
+enum class BatteryPowerSource(@param:StringRes val labelRes: Int) {
     AC_ADAPTER(R.string.bat_source_ac_adapter),
     USB(R.string.bat_source_usb),
     WIRELESS(R.string.bat_source_wireless),
@@ -61,7 +61,7 @@ enum class BatteryPowerSource(@StringRes val labelRes: Int) {
     INTERNAL_CELL(R.string.bat_source_internal_cell)
 }
 
-enum class BatteryCondition(@StringRes val labelRes: Int) {
+enum class BatteryCondition(@param:StringRes val labelRes: Int) {
     GOOD(R.string.bat_cond_good),
     OVERHEAT(R.string.bat_cond_overheat),
     DEAD(R.string.bat_cond_dead),
@@ -70,13 +70,13 @@ enum class BatteryCondition(@StringRes val labelRes: Int) {
     FAILURE(R.string.bat_cond_failure)
 }
 
-enum class CacheDirectoryKind(@StringRes val titleRes: Int) {
+enum class CacheDirectoryKind(@param:StringRes val titleRes: Int) {
     INTERNAL(R.string.cache_dir_internal),
     CODE(R.string.cache_dir_code),
     EXTERNAL(R.string.cache_dir_external)
 }
 
-enum class LargeFileCategory(@StringRes val labelRes: Int) {
+enum class LargeFileCategory(@param:StringRes val labelRes: Int) {
     VIDEO(R.string.file_type_video),
     APK(R.string.file_type_apk),
     OBB(R.string.file_type_obb),
@@ -84,7 +84,7 @@ enum class LargeFileCategory(@StringRes val labelRes: Int) {
     OTHER(R.string.file_type_other)
 }
 
-enum class PermissionCategory(@StringRes val labelRes: Int) {
+enum class PermissionCategory(@param:StringRes val labelRes: Int) {
     MICROPHONE(R.string.perm_audit_mic),
     LOCATION(R.string.perm_audit_location)
 }
@@ -137,6 +137,16 @@ data class ConnectionInfo(
     val isConnected: Boolean
 ) {
     val packetLossPct: Double get() = packetLossPercentage
+
+    val qualityScore: Float
+        get() = when {
+            !isConnected || packetLossPercentage >= 100.0 -> 0f
+            pingMs > 0 -> (100f - pingMs.coerceIn(0, 90) - (packetLossPercentage.toFloat() * 0.5f)).coerceIn(10f, 100f)
+            downloadSpeedMbps >= 25.0 -> 90f
+            downloadSpeedMbps >= 10.0 -> 80f
+            downloadSpeedMbps > 0.0 -> 70f
+            else -> 60f
+        }
 
     @get:StringRes
     val streamCapabilityRes: Int
@@ -238,7 +248,8 @@ data class QuickScanResult(
     val phase: ScanPhase = ScanPhase.IDLE,
     val progress: Float = 0f,
     val reclaimableBytes: Long = 0,
-    val networkLatencyMs: Int = 0
+    val networkLatencyMs: Int = 0,
+    val connectionInfo: ConnectionInfo? = null
 )
 
 data class HardwareDiagnosticReport(

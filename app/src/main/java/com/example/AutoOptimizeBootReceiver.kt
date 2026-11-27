@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import androidx.core.content.edit
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
@@ -30,10 +31,10 @@ class AutoOptimizeBootReceiver : BroadcastReceiver() {
                     ExistingWorkPolicy.KEEP,
                     bootWork
                 )
-                prefs.edit()
-                    .putLong("last_optimize_time", now)
-                    .putBoolean("boot_optimization_completed", true)
-                    .apply()
+                prefs.edit {
+                    putLong("last_optimize_time", now)
+                    putBoolean("boot_optimization_completed", true)
+                }
             } catch (e: Exception) {
                 Log.w("SystemDoctor", "Failed to schedule boot optimization", e)
             }

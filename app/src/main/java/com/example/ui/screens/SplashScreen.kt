@@ -19,7 +19,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -84,7 +83,15 @@ fun SplashScreen(
     var revealed by remember { mutableStateOf(false) }
     var stageIndex by remember { mutableIntStateOf(0) }
     var targetProgress by remember { mutableFloatStateOf(0.10f) }
+    var finished by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
+
+    fun finishOnce() {
+        if (!finished) {
+            finished = true
+            onSplashFinished()
+        }
+    }
 
     val emblemScale by animateFloatAsState(
         targetValue = if (revealed) 1f else 0.78f,
@@ -144,7 +151,7 @@ fun SplashScreen(
         stageIndex = 2
         targetProgress = 1.0f
         delay(480)
-        onSplashFinished()
+        finishOnce()
     }
 
     val splashBg = colorResource(id = R.color.splash_bg)
@@ -156,18 +163,17 @@ fun SplashScreen(
             .fillMaxSize()
             .background(splashBg)
             .focusRequester(focusRequester)
-            .focusable()
             .onPreviewKeyEvent { event ->
                 if (event.type == KeyEventType.KeyUp &&
                     (event.key == Key.Enter || event.key == Key.DirectionCenter)
                 ) {
-                    onSplashFinished()
+                    finishOnce()
                     true
                 } else {
                     false
                 }
             }
-            .clickable { onSplashFinished() }
+            .clickable { finishOnce() }
             .testTag("splash_screen_root"),
         contentAlignment = Alignment.Center
     ) {

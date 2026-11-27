@@ -35,7 +35,7 @@
     <string name="gauge_help_storage_title">ストレージ健全性</string>
     <string name="gauge_help_storage_desc">空き容量とキャッシュの蓄積を監視します。スコアが高いほど余裕があります。</string>
     <string name="gauge_help_memory_title">メモリ負荷</string>
-    <string name="gauge_help_memory_desc">割り当て済みRAMのリアルタイム使用率です。85%未満に保つことで4K再生が安定します。</string>
+    <string name="gauge_help_memory_desc" formatted="false">割り当て済みRAMのリアルタイム使用率です。85%未満に保つことで4K再生が安定します。</string>
     <string name="gauge_help_network_title">ネットワーク品質</string>
     <string name="gauge_help_network_desc">エッジサーバーに対する遅延安定性とジッター指標です。</string>
     <string name="close_guide">ガイドを閉じる</string>
@@ -347,7 +347,7 @@
     <string name="donate_header_action">開発を支援</string>
     <string name="supporter_badge_label">アクティブサポーター</string>
     <string name="donate_dialog_title">System Doctor を支援</string>
-    <string name="donate_dialog_subtitle">100%独立開発・オフライン・広告なし。任意の支援がアップデートやTV実機検証を支えます。</string>
+    <string name="donate_dialog_subtitle" formatted="false">100%独立開発・オフライン・広告なし。任意の支援がアップデートやTV実機検証を支えます。</string>
     <string name="donate_tab_play">Google Play</string>
     <string name="donate_tab_paypal">PayPal &amp; QR</string>
     <string name="donate_tab_kofi">Ko-fi</string>
@@ -374,12 +374,12 @@
     <string name="donate_kofi_note">Ko-fiで個人開発を支援できます。QRスキャンまたはブラウザで開いてください。</string>
     <string name="donate_kofi_open">KO-FIを開く</string>
     <string name="donate_banner_title">TVが快適になりましたか？</string>
-    <string name="donate_banner_desc">System Doctorは100%広告なしです。いつでも独立開発を支援できます。</string>
+    <string name="donate_banner_desc" formatted="false">System Doctorは100%広告なしです。いつでも独立開発を支援できます。</string>
     <string name="donate_banner_cta">支援する</string>
     <string name="donate_dismiss">閉じる</string>
     <string name="donate_post_op_prompt">お役に立ちましたか？広告なし開発の継続を支援できます。</string>
     <string name="donate_settings_title">独立開発を支援する</string>
-    <string name="donate_settings_badge">100% オフライン＆広告なし</string>
+    <string name="donate_settings_badge" formatted="false">100% オフライン＆広告なし</string>
     <string name="donate_settings_desc">広告・追跡ゼロの個人開発アプリです。Google Play、PayPal QR、Ko-fiから応援できます。</string>
     <string name="donate_settings_supporter_desc">ご支援ありがとうございます！継続的なSmart TVアップデートに活用されます。</string>
     <string name="donate_settings_action">寄付 / チップを送る</string>

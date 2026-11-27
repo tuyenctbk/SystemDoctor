@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -287,17 +288,24 @@ fun BatteryHealthComponent(
 
                             val sweep = animatedChargeFraction * 260f
                             if (sweep > 1f) {
-                                drawArc(
-                                    brush = Brush.sweepGradient(
-                                        listOf(chargeColor.copy(alpha = 0.5f), chargeColor)
-                                    ),
-                                    startAngle = 140f,
-                                    sweepAngle = sweep,
-                                    useCenter = false,
-                                    topLeft = Offset(center.x - radius, center.y - radius),
-                                    size = Size(radius * 2f, radius * 2f),
-                                    style = Stroke(width = stroke, cap = StrokeCap.Round)
-                                )
+                                rotate(degrees = 140f, pivot = center) {
+                                    drawArc(
+                                        brush = Brush.sweepGradient(
+                                            colorStops = arrayOf(
+                                                0f to chargeColor.copy(alpha = 0.5f),
+                                                0.75f to chargeColor,
+                                                1f to chargeColor
+                                            ),
+                                            center = center
+                                        ),
+                                        startAngle = 0f,
+                                        sweepAngle = sweep,
+                                        useCenter = false,
+                                        topLeft = Offset(center.x - radius, center.y - radius),
+                                        size = Size(radius * 2f, radius * 2f),
+                                        style = Stroke(width = stroke, cap = StrokeCap.Round)
+                                    )
+                                }
                             }
                         }
 

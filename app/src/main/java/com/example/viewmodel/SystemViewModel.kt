@@ -6,11 +6,13 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.Build
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -28,11 +30,14 @@ import com.example.model.*
 import com.example.ui.theme.isAppDarkMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
@@ -46,6 +51,7 @@ class SystemViewModel(application: Application) : AndroidViewModel(application) 
         engagementManager.markSupporterUnlocked()
     }
 
+    private var refreshJob: Job? = null
     private var quickScanJob: Job? = null
     private var storageScanJob: Job? = null
     private var hardwareDiagJob: Job? = null
@@ -58,7 +64,7 @@ class SystemViewModel(application: Application) : AndroidViewModel(application) 
     private val _hardwareDiagnostic = MutableStateFlow(HardwareDiagnosticReport())
     val hardwareDiagnostic: StateFlow<HardwareDiagnosticReport> = _hardwareDiagnostic.asStateFlow()
 
-    private val _batteryHealth = MutableStateFlow(repository.readBatteryHealthReport())
+    private val _batteryHealth = MutableStateFlow(BatteryHealthReport())
     val batteryHealth: StateFlow<BatteryHealthReport> = _batteryHealth.asStateFlow()
 
     private val _networkDiagnostic = MutableStateFlow(NetworkDiagnosticReport())
@@ -66,20 +72,35 @@ class SystemViewModel(application: Application) : AndroidViewModel(application) 
 
     private val batteryReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            _batteryHealth.value = repository.readBatteryHealthReport(intent)
+            val intentCopy = intent?.let { Intent(it) }
+            viewModelScope.launch {
+                val updated = withContext(Dispatchers.IO) {
+                    repository.readBatteryHealthReport(intentCopy)
+                }
+                _batteryHealth.value = updated
+            }
         }
     }
 
-    private val _storageInfo = MutableStateFlow(repository.getStorageInfo())
+    private val _storageInfo = MutableStateFlow(StorageInfo(0L, 0L, 0L, 0L, 0L, 0L))
     val storageInfo: StateFlow<StorageInfo> = _storageInfo.asStateFlow()
 
-    private val _memoryInfo = MutableStateFlow(repository.getMemoryInfo())
+    private val _memoryInfo = MutableStateFlow(MemoryInfo(0L, 0L, 0))
     val memoryInfo: StateFlow<MemoryInfo> = _memoryInfo.asStateFlow()
 
-    private val _cpuInfo = MutableStateFlow(repository.getCpuInfo())
+    private val _cpuInfo = MutableStateFlow(
+        CpuInfo(
+            usagePercentage = 0,
+            coreCount = Runtime.getRuntime().availableProcessors().coerceAtLeast(1),
+            clockSpeedGhz = 0.0,
+            temperatureC = 0.0,
+            architecture = Build.SUPPORTED_ABIS.firstOrNull() ?: "ARM64",
+            loadAverage = "—"
+        )
+    )
     val cpuInfo: StateFlow<CpuInfo> = _cpuInfo.asStateFlow()
 
-    private val _connectionInfo = MutableStateFlow(repository.getNetworkInfo())
+    private val _connectionInfo = MutableStateFlow(ConnectionInfo(0.0, 0, 0, 0.0, false))
     val connectionInfo: StateFlow<ConnectionInfo> = _connectionInfo.asStateFlow()
 
     private val _cacheDirectories = MutableStateFlow<List<CacheDirectoryInfo>>(emptyList())
@@ -107,7 +128,7 @@ class SystemViewModel(application: Application) : AndroidViewModel(application) 
     private val _installedApps = MutableStateFlow<List<AppInfo>>(emptyList())
     val installedApps: StateFlow<List<AppInfo>> = _installedApps.asStateFlow()
 
-    private val _remoteBattery = MutableStateFlow(repository.getRemoteBattery())
+    private val _remoteBattery = MutableStateFlow(BatteryInfo(-1, Build.MODEL ?: "", false))
     val remoteBattery: StateFlow<BatteryInfo> = _remoteBattery.asStateFlow()
 
     private val _displayStats = MutableStateFlow(repository.getDisplayStats())
@@ -144,48 +165,65 @@ class SystemViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun refreshAllMetrics() {
-        viewModelScope.launch {
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
             val selectedPkgs = _installedApps.value.filter { it.isSelected }.map { it.packageName }.toSet()
 
-            val storage = withContext(Dispatchers.IO) { repository.getStorageInfo() }
-            val memory = withContext(Dispatchers.IO) { repository.getMemoryInfo() }
-            val cpu = withContext(Dispatchers.IO) { repository.getCpuInfo() }
-            val network = withContext(Dispatchers.IO) { repository.getNetworkInfo() }
-            val caches = repository.getCacheDirectories()
-            val files = repository.getLargeFiles()
-            val apps = repository.getInstalledApps().map { app ->
-                app.copy(isSelected = app.packageName in selectedPkgs)
-            }
-            val remote = withContext(Dispatchers.IO) { repository.getRemoteBattery() }
-            val display = repository.getDisplayStats()
-            val audits = repository.getPermissionAudits()
-            val hwReport = repository.readHardwareDiagnosticReport()
-            val batteryReport = repository.readBatteryHealthReport()
-            val netSnap = withContext(Dispatchers.IO) { repository.readConnectivitySnapshot() }
+            coroutineScope {
+                val storageDef = async(Dispatchers.IO) { repository.getStorageInfo() }
+                val memoryDef = async(Dispatchers.IO) { repository.getMemoryInfo() }
+                val cpuDef = async(Dispatchers.IO) { repository.getCpuInfo() }
+                val networkDef = async(Dispatchers.IO) { repository.getNetworkInfo() }
+                val cachesDef = async { repository.getCacheDirectories() }
+                val filesDef = async { repository.getLargeFiles() }
+                val appsDef = async {
+                    repository.getInstalledApps().map { app ->
+                        app.copy(isSelected = app.packageName in selectedPkgs && isUninstallableApp(app))
+                    }
+                }
+                val remoteDef = async(Dispatchers.IO) { repository.getRemoteBattery() }
+                val auditsDef = async { repository.getPermissionAudits() }
+                val hwDef = async { repository.readHardwareDiagnosticReport() }
+                val batteryDef = async(Dispatchers.IO) { repository.readBatteryHealthReport() }
+                val netSnapDef = async(Dispatchers.IO) { repository.readConnectivitySnapshot() }
 
-            _storageInfo.value = storage
-            _memoryInfo.value = memory
-            _cpuInfo.value = cpu
-            if (!_networkDiagnostic.value.hasRunTest) {
-                _connectionInfo.value = network
+                _storageInfo.value = storageDef.await()
+                _memoryInfo.value = memoryDef.await()
+                _cpuInfo.value = cpuDef.await()
+                val network = networkDef.await()
+                if (!_networkDiagnostic.value.hasRunTest && _connectionInfo.value.pingMs == 0) {
+                    _connectionInfo.value = network
+                } else if (!network.isConnected) {
+                    _connectionInfo.value = network
+                }
+                _cacheDirectories.value = cachesDef.await()
+                _largeFiles.value = filesDef.await()
+                _installedApps.value = sortApps(appsDef.await(), currentSortType)
+                selectedAppCount = _installedApps.value.count { it.isSelected }
+                _remoteBattery.value = remoteDef.await()
+                _displayStats.value = repository.getDisplayStats()
+                _permissionAudits.value = auditsDef.await()
+
+                val hwReport = hwDef.await()
+                if (!_hardwareDiagnostic.value.isRunning) {
+                    _hardwareDiagnostic.value = hwReport
+                }
+                _batteryHealth.value = batteryDef.await()
+
+                val netSnap = netSnapDef.await()
+                if (!_networkDiagnostic.value.isRunning) {
+                    _networkDiagnostic.update {
+                        it.copy(
+                            isConnected = netSnap.isConnected,
+                            isValidated = netSnap.isValidated,
+                            isMetered = netSnap.isMetered,
+                            transport = netSnap.transport,
+                            linkDownstreamMbps = netSnap.linkDownstreamMbps,
+                            linkUpstreamMbps = netSnap.linkUpstreamMbps
+                        )
+                    }
+                }
             }
-            _cacheDirectories.value = caches
-            _largeFiles.value = files
-            _installedApps.value = sortApps(apps, currentSortType)
-            selectedAppCount = _installedApps.value.count { it.isSelected }
-            _remoteBattery.value = remote
-            _displayStats.value = display
-            _permissionAudits.value = audits
-            _hardwareDiagnostic.value = hwReport
-            _batteryHealth.value = batteryReport
-            _networkDiagnostic.value = _networkDiagnostic.value.copy(
-                isConnected = netSnap.isConnected,
-                isValidated = netSnap.isValidated,
-                isMetered = netSnap.isMetered,
-                transport = netSnap.transport,
-                linkDownstreamMbps = netSnap.linkDownstreamMbps,
-                linkUpstreamMbps = netSnap.linkUpstreamMbps
-            )
         }
     }
 
@@ -230,7 +268,7 @@ class SystemViewModel(application: Application) : AndroidViewModel(application) 
                 activeCheckIndex = 2
             )
             val freshReport = repository.readHardwareDiagnosticReport()
-            val freshBattery = repository.readBatteryHealthReport()
+            val freshBattery = withContext(Dispatchers.IO) { repository.readBatteryHealthReport() }
             delay(280)
 
             _hardwareDiagnostic.value = freshReport.copy(
@@ -244,8 +282,11 @@ class SystemViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun refreshBatteryHealth() {
-        _batteryHealth.value = repository.readBatteryHealthReport()
+    fun refreshBatteryHealth(onComplete: () -> Unit = {}) {
+        viewModelScope.launch {
+            _batteryHealth.value = withContext(Dispatchers.IO) { repository.readBatteryHealthReport() }
+            onComplete()
+        }
     }
 
     private fun sortApps(apps: List<AppInfo>, sortType: AppSortType): List<AppInfo> {
@@ -270,7 +311,7 @@ class SystemViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun runPerformanceOptimizer() {
+    fun runPerformanceOptimizer(onComplete: (PerformanceOptimizationResult) -> Unit = {}) {
         if (_optimizationResult.value.isOptimizing) return
         viewModelScope.launch {
             _optimizationResult.value = PerformanceOptimizationResult(isOptimizing = true)
@@ -279,7 +320,9 @@ class SystemViewModel(application: Application) : AndroidViewModel(application) 
             _memoryInfo.value = withContext(Dispatchers.IO) { repository.getMemoryInfo() }
             _storageInfo.value = withContext(Dispatchers.IO) { repository.getStorageInfo() }
             _cacheDirectories.value = repository.getCacheDirectories()
+            _largeFiles.value = repository.getLargeFiles()
             engagementManager.recordSuccessfulOperation()
+            onComplete(result)
         }
     }
 
@@ -330,47 +373,50 @@ class SystemViewModel(application: Application) : AndroidViewModel(application) 
         _storageAnalyzerState.value = _storageAnalyzerState.value.copy(lastReclaimedBytes = 0L)
     }
 
-    fun clearCacheDirectory(dirPath: String) {
+    fun clearCacheDirectory(dirPath: String, onComplete: (Long) -> Unit = {}) {
         viewModelScope.launch {
             val realDeleted = repository.clearSpecificCacheDirectory(dirPath)
             _cacheDirectories.value = repository.getCacheDirectories()
             _largeFiles.value = repository.getLargeFiles()
             _storageInfo.value = withContext(Dispatchers.IO) { repository.getStorageInfo() }
-            _storageAnalyzerState.value = _storageAnalyzerState.value.copy(
-                lastReclaimedBytes = realDeleted
-            )
+            _storageAnalyzerState.update { it.copy(lastReclaimedBytes = realDeleted) }
             if (realDeleted > 0L) {
                 engagementManager.recordSuccessfulOperation()
             }
+            onComplete(realDeleted)
         }
     }
 
-    fun clearCacheAndGhostFiles(): Long {
+    fun clearCacheAndGhostFiles(onComplete: (Long) -> Unit = {}) {
         val current = _storageInfo.value
         val dirTotal = _cacheDirectories.value.sumOf { it.sizeBytes }
-        val expectedReclaimed = maxOf(current.cacheBytes, dirTotal)
+        val expectedReclaimed = maxOf(current.reclaimableCacheBytes, dirTotal)
 
-        if (_storageAnalyzerState.value.isClearingCache || expectedReclaimed <= 0L) {
-            return 0L
+        if (_storageAnalyzerState.value.isClearingCache) return
+        if (expectedReclaimed <= 0L) {
+            onComplete(0L)
+            return
         }
 
         viewModelScope.launch {
-            _storageAnalyzerState.value = _storageAnalyzerState.value.copy(isClearingCache = true)
+            _storageAnalyzerState.update { it.copy(isClearingCache = true) }
             val diskFreed = repository.clearAppOwnedCaches()
             delay(350)
 
             _cacheDirectories.value = repository.getCacheDirectories()
             _largeFiles.value = repository.getLargeFiles()
             _storageInfo.value = withContext(Dispatchers.IO) { repository.getStorageInfo() }
-            _storageAnalyzerState.value = _storageAnalyzerState.value.copy(
-                isClearingCache = false,
-                lastReclaimedBytes = diskFreed
-            )
+            _storageAnalyzerState.update {
+                it.copy(
+                    isClearingCache = false,
+                    lastReclaimedBytes = diskFreed
+                )
+            }
             if (diskFreed > 0L) {
                 engagementManager.recordSuccessfulOperation()
             }
+            onComplete(diskFreed)
         }
-        return expectedReclaimed
     }
 
     fun startQuickScan() {
@@ -378,6 +424,9 @@ class SystemViewModel(application: Application) : AndroidViewModel(application) 
         quickScanJob = viewModelScope.launch {
             repository.runQuickScan().collect { result ->
                 _scanResult.value = result
+                result.connectionInfo?.let { measuredNet ->
+                    _connectionInfo.value = measuredNet
+                }
                 if (result.phase == ScanPhase.COMPLETED) {
                     _storageInfo.value = withContext(Dispatchers.IO) { repository.getStorageInfo() }
                     _cacheDirectories.value = repository.getCacheDirectories()
@@ -394,11 +443,18 @@ class SystemViewModel(application: Application) : AndroidViewModel(application) 
         _scanResult.value = QuickScanResult()
     }
 
-    fun toggleAppSelection(app: AppInfo) {
+    fun isUninstallableApp(app: AppInfo): Boolean {
+        return !app.isSystemApp && app.packageName != getApplication<Application>().packageName
+    }
+
+    fun toggleAppSelection(app: AppInfo, onLimitReached: () -> Unit = {}) {
+        if (!isUninstallableApp(app)) return
+        var hitLimit = false
         val updated = _installedApps.value.map {
             if (it.packageName == app.packageName) {
                 val nextState = !it.isSelected
                 if (nextState && selectedAppCount >= 5) {
+                    hitLimit = true
                     it
                 } else {
                     it.copy(isSelected = nextState)
@@ -409,6 +465,9 @@ class SystemViewModel(application: Application) : AndroidViewModel(application) 
         }
         _installedApps.value = updated
         selectedAppCount = updated.count { it.isSelected }
+        if (hitLimit) {
+            onLimitReached()
+        }
     }
 
     fun hibernateApp(packageName: String) {
@@ -420,7 +479,7 @@ class SystemViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun getUninstallIntentsForSelected(): List<Intent> {
-        val selected = _installedApps.value.filter { it.isSelected }
+        val selected = _installedApps.value.filter { it.isSelected && isUninstallableApp(it) }
         val intents = selected.map { repository.uninstallAppIntent(it.packageName) }
 
         _installedApps.value = _installedApps.value.map { it.copy(isSelected = false) }
@@ -428,22 +487,23 @@ class SystemViewModel(application: Application) : AndroidViewModel(application) 
         return intents
     }
 
-    fun removeLargeFile(file: LargeFile) {
+    fun removeLargeFile(file: LargeFile, onComplete: (Boolean) -> Unit = {}) {
         viewModelScope.launch {
             val deleted = repository.deleteAppOwnedFileIfPossible(file.filePath)
+            _cacheDirectories.value = repository.getCacheDirectories()
             _largeFiles.value = repository.getLargeFiles()
             _storageInfo.value = withContext(Dispatchers.IO) { repository.getStorageInfo() }
             if (deleted) {
-                _storageAnalyzerState.value = _storageAnalyzerState.value.copy(
-                    lastReclaimedBytes = file.sizeBytes
-                )
+                _storageAnalyzerState.update { it.copy(lastReclaimedBytes = file.sizeBytes) }
+                engagementManager.recordSuccessfulOperation()
             }
+            onComplete(deleted)
         }
     }
 
     fun toggleAutoOptimize() {
         autoOptimizeOnBoot = !autoOptimizeOnBoot
-        prefs.edit().putBoolean("auto_optimize_on_boot", autoOptimizeOnBoot).apply()
+        prefs.edit { putBoolean("auto_optimize_on_boot", autoOptimizeOnBoot) }
         syncPeriodicWorkSchedule(autoOptimizeOnBoot)
     }
 
@@ -468,7 +528,7 @@ class SystemViewModel(application: Application) : AndroidViewModel(application) 
     fun toggleDarkMode() {
         isDarkMode = !isDarkMode
         isAppDarkMode = isDarkMode
-        prefs.edit().putBoolean("dark_mode_enabled", isDarkMode).apply()
+        prefs.edit { putBoolean("dark_mode_enabled", isDarkMode) }
     }
 
     fun bindBillingActivity(contextOrActivity: Context) {

@@ -1,5 +1,6 @@
 package com.example.data
 
+import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
@@ -22,6 +23,8 @@ import android.os.StatFs
 import android.provider.Settings
 import android.view.Display
 import android.view.InputDevice
+import androidx.core.content.edit
+import androidx.core.net.toUri
 import com.example.R
 import com.example.model.*
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +40,23 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 class SystemRepository(private val context: Context) {
+
+    private val batteryPrefsLock = Any()
+
+    private fun isPathWithinRoot(canonicalTarget: String, canonicalRoot: String): Boolean {
+        return canonicalTarget == canonicalRoot || canonicalTarget.startsWith("$canonicalRoot${File.separator}")
+    }
+
+    private fun canonicalCacheRoots(): List<String> = listOfNotNull(
+        try { context.cacheDir?.canonicalPath } catch (_: Exception) { null },
+        try { context.externalCacheDir?.canonicalPath } catch (_: Exception) { null },
+        try { context.codeCacheDir?.canonicalPath } catch (_: Exception) { null }
+    )
+
+    private fun nonCacheAppDirs(): List<File> = listOfNotNull(
+        context.filesDir,
+        context.getExternalFilesDir(null)
+    ).distinctBy { it.absolutePath }
 
     fun getStorageInfo(): StorageInfo {
         return try {
@@ -54,12 +74,20 @@ class SystemRepository(private val context: Context) {
             val realCodeCache = calculateDirSize(context.codeCacheDir)
             val measuredAppCache = realInternalCache + realExternalCache + realCodeCache
 
+            val cacheRoots = canonicalCacheRoots()
             val discoveredFiles = scanAccessibleLargeFiles(minSizeBytes = 1024L)
             val videoBytes = discoveredFiles
                 .filter { it.category == LargeFileCategory.VIDEO }
                 .sumOf { it.sizeBytes }
+            // Count only clearable ghost temp files outside cache directories to avoid double-counting with cacheBytes
             val ghostBytes = discoveredFiles
-                .filter { it.category == LargeFileCategory.CACHE || it.category == LargeFileCategory.OBB }
+                .filter { file ->
+                    val ext = File(file.filePath).extension.lowercase(Locale.US)
+                    val isGhostTemp = ext in GHOST_TEMP_EXTENSIONS
+                    if (!isGhostTemp) return@filter false
+                    val canonical = try { File(file.filePath).canonicalPath } catch (_: Exception) { file.filePath }
+                    cacheRoots.none { isPathWithinRoot(canonical, it) }
+                }
                 .sumOf { it.sizeBytes }
             val apkBytes = measureInstalledApkBytes()
 
@@ -83,6 +111,7 @@ class SystemRepository(private val context: Context) {
         }
     }
 
+    @SuppressLint("QueryPermissionsNeeded")
     private fun measureInstalledApkBytes(): Long {
         return try {
             val pm = context.packageManager
@@ -126,7 +155,7 @@ class SystemRepository(private val context: Context) {
     fun getCpuInfo(): CpuInfo {
         return try {
             val cores = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
-            val arch = Build.SUPPORTED_ABIS.firstOrNull() ?: Build.CPU_ABI ?: "ARM64"
+            val arch = Build.SUPPORTED_ABIS.firstOrNull() ?: "ARM64"
             val clockGhz = readCpuClockGhz()
             val (tempC, _, _) = readCpuThermalTelemetry()
             val (loadAvgStr, loadBasedUsagePct) = readProcLoadAverage(cores)
@@ -279,8 +308,8 @@ class SystemRepository(private val context: Context) {
     }
 
     /**
-     * Safely deletes real files inside app-owned cache directories (zero extra permissions required)
-     * and returns total bytes reclaimed on disk.
+     * Safely deletes real files inside app-owned cache directories and residual ghost temp files
+     * (zero extra permissions required) and returns total bytes reclaimed on disk.
      */
     suspend fun clearAppOwnedCaches(): Long = withContext(Dispatchers.IO) {
         var deletedBytes = 0L
@@ -288,19 +317,35 @@ class SystemRepository(private val context: Context) {
         for (dir in dirs) {
             deletedBytes += deleteDirectoryContents(dir)
         }
+        for (dir in nonCacheAppDirs()) {
+            deletedBytes += deleteGhostTempFiles(dir)
+        }
         deletedBytes
     }
 
+    private fun deleteGhostTempFiles(dir: File): Long {
+        var freed = 0L
+        try {
+            dir.listFiles()?.forEach { child ->
+                if (child.isDirectory) {
+                    freed += deleteGhostTempFiles(child)
+                } else if (child.extension.lowercase(Locale.US) in GHOST_TEMP_EXTENSIONS) {
+                    val length = child.length()
+                    if (child.delete()) {
+                        freed += length
+                    }
+                }
+            }
+        } catch (_: Exception) { }
+        return freed
+    }
+
     suspend fun clearSpecificCacheDirectory(directoryPath: String): Long = withContext(Dispatchers.IO) {
-        val allowedRoots = listOfNotNull(
-            context.cacheDir?.canonicalPath,
-            context.externalCacheDir?.canonicalPath,
-            context.codeCacheDir?.canonicalPath
-        )
+        val allowedRoots = canonicalCacheRoots()
         try {
             val target = File(directoryPath)
             val canonical = target.canonicalPath
-            if (target.exists() && target.isDirectory && allowedRoots.any { canonical.startsWith(it) }) {
+            if (target.exists() && target.isDirectory && allowedRoots.any { isPathWithinRoot(canonical, it) }) {
                 return@withContext deleteDirectoryContents(target)
             }
         } catch (_: Exception) { }
@@ -309,16 +354,16 @@ class SystemRepository(private val context: Context) {
 
     suspend fun deleteAppOwnedFileIfPossible(filePath: String): Boolean = withContext(Dispatchers.IO) {
         val allowedRoots = listOfNotNull(
-            context.cacheDir?.canonicalPath,
-            context.externalCacheDir?.canonicalPath,
-            context.filesDir?.canonicalPath,
-            context.getExternalFilesDir(null)?.canonicalPath,
-            context.obbDir?.canonicalPath
+            try { context.cacheDir?.canonicalPath } catch (_: Exception) { null },
+            try { context.externalCacheDir?.canonicalPath } catch (_: Exception) { null },
+            try { context.filesDir?.canonicalPath } catch (_: Exception) { null },
+            try { context.getExternalFilesDir(null)?.canonicalPath } catch (_: Exception) { null },
+            try { context.obbDir?.canonicalPath } catch (_: Exception) { null }
         )
         try {
             val file = File(filePath)
             val canonical = file.canonicalPath
-            if (file.exists() && file.isFile && allowedRoots.any { canonical.startsWith(it) }) {
+            if (file.exists() && file.isFile && allowedRoots.any { isPathWithinRoot(canonical, it) }) {
                 return@withContext file.delete()
             }
         } catch (_: Exception) { }
@@ -397,7 +442,7 @@ class SystemRepository(private val context: Context) {
             val startTime = System.nanoTime()
             var connection: HttpURLConnection? = null
             try {
-                val url = URL("https://www.google.com/generate_204")
+                val url = URL("https://connectivitycheck.gstatic.com/generate_204")
                 connection = (url.openConnection() as HttpURLConnection).apply {
                     connectTimeout = 3000
                     readTimeout = 3000
@@ -457,7 +502,7 @@ class SystemRepository(private val context: Context) {
         try {
             val runningProcesses = activityManager?.runningAppProcesses
             runningProcesses?.forEach { process ->
-                if (process.importance >= ActivityManager.RunningAppProcessInfo.IMPORTANCE_BACKGROUND &&
+                if (process.importance >= ActivityManager.RunningAppProcessInfo.IMPORTANCE_CACHED &&
                     process.processName != context.packageName
                 ) {
                     activityManager.killBackgroundProcesses(process.processName)
@@ -494,6 +539,7 @@ class SystemRepository(private val context: Context) {
         )
     }
 
+    @SuppressLint("QueryPermissionsNeeded")
     suspend fun getInstalledApps(): List<AppInfo> = withContext(Dispatchers.IO) {
         val pm = context.packageManager
         val apps = try {
@@ -597,7 +643,10 @@ class SystemRepository(private val context: Context) {
             val deviceIds = inputManager?.inputDeviceIds ?: IntArray(0)
             for (id in deviceIds) {
                 val device = inputManager?.getInputDevice(id) ?: continue
-                if (!device.isVirtual && (device.sources and InputDevice.SOURCE_DPAD) == InputDevice.SOURCE_DPAD) {
+                val isRemoteLike = (device.sources and InputDevice.SOURCE_DPAD) == InputDevice.SOURCE_DPAD ||
+                    (device.sources and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
+                    (device.sources and InputDevice.SOURCE_KEYBOARD) == InputDevice.SOURCE_KEYBOARD
+                if (!device.isVirtual && isRemoteLike) {
                     hasRemoteInput = true
                     if (detectedName.isBlank()) detectedName = device.name ?: ""
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -647,7 +696,7 @@ class SystemRepository(private val context: Context) {
         }
 
         if (detectedBattery < 0) {
-            val hostBattery = readBatteryHealthReport()
+            val hostBattery = readBatteryHealthReport(updateCycleTracking = false)
             if (hostBattery.isBatteryPresent) {
                 detectedBattery = hostBattery.chargePercent
             }
@@ -656,7 +705,7 @@ class SystemRepository(private val context: Context) {
         return BatteryInfo(
             percentage = detectedBattery,
             deviceName = detectedName.ifBlank { Build.MODEL },
-            isConnected = hasRemoteInput || detectedBattery >= 0 || Build.MODEL.isNotBlank()
+            isConnected = hasRemoteInput || detectedBattery >= 0
         )
     }
 
@@ -670,9 +719,14 @@ class SystemRepository(private val context: Context) {
             val height = mode?.physicalHeight ?: context.resources.displayMetrics.heightPixels
             val refreshRate = mode?.refreshRate ?: display?.refreshRate ?: 60.0f
 
-            val hdrCapabilities = display?.hdrCapabilities
-            @Suppress("DEPRECATION")
-            val supportedTypes = hdrCapabilities?.supportedHdrTypes
+            val supportedTypes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                mode?.supportedHdrTypes?.takeIf { it.isNotEmpty() }
+            } else {
+                null
+            } ?: run {
+                @Suppress("DEPRECATION")
+                display?.hdrCapabilities?.supportedHdrTypes
+            }
             val activeHdr = when {
                 supportedTypes == null || supportedTypes.isEmpty() -> "SDR"
                 supportedTypes.contains(Display.HdrCapabilities.HDR_TYPE_DOLBY_VISION) -> "Dolby Vision"
@@ -746,17 +800,25 @@ class SystemRepository(private val context: Context) {
         val net = measureRealNetworkPing()
         delay(400)
 
-        emit(QuickScanResult(phase = ScanPhase.GHOST_HUNT, progress = 0.88f, reclaimableBytes = storage.reclaimableCacheBytes, networkLatencyMs = net.pingMs))
+        emit(
+            QuickScanResult(
+                phase = ScanPhase.GHOST_HUNT,
+                progress = 0.88f,
+                reclaimableBytes = storage.reclaimableCacheBytes,
+                networkLatencyMs = net.pingMs,
+                connectionInfo = net
+            )
+        )
         val realFreed = clearAppOwnedCaches()
-        val totalReclaimable = maxOf(realFreed, storage.reclaimableCacheBytes)
         delay(450)
 
         emit(
             QuickScanResult(
                 phase = ScanPhase.COMPLETED,
                 progress = 1.0f,
-                reclaimableBytes = totalReclaimable,
-                networkLatencyMs = net.pingMs
+                reclaimableBytes = realFreed,
+                networkLatencyMs = net.pingMs,
+                connectionInfo = net
             )
         )
     }.flowOn(Dispatchers.IO)
@@ -764,7 +826,7 @@ class SystemRepository(private val context: Context) {
     suspend fun readHardwareDiagnosticReport(): HardwareDiagnosticReport = withContext(Dispatchers.IO) {
         val (cpuTempC, thermalState, thermalSource, zoneTag) = readCpuThermalTelemetry()
         val cores = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
-        val arch = Build.SUPPORTED_ABIS.firstOrNull() ?: Build.CPU_ABI ?: "ARM64"
+        val arch = Build.SUPPORTED_ABIS.firstOrNull() ?: "ARM64"
 
         val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
         val memInfo = ActivityManager.MemoryInfo()
@@ -881,7 +943,11 @@ class SystemRepository(private val context: Context) {
                 val typeStr = try { File(zone, "type").readText().trim().lowercase(Locale.US) } catch (_: Exception) { "" }
                 val rawVal = try { File(zone, "temp").readText().trim().toDoubleOrNull() } catch (_: Exception) { null }
                 if (rawVal != null) {
-                    val tempC = if (rawVal > 1000.0) rawVal / 1000.0 else rawVal
+                    val tempC = when {
+                        rawVal > 1000.0 -> rawVal / 1000.0
+                        rawVal > 150.0 -> rawVal / 10.0
+                        else -> rawVal
+                    }
                     if (tempC in 18.0..115.0) {
                         if (typeStr.contains("cpu") || typeStr.contains("soc") || typeStr.contains("tsens") || typeStr.contains("ap")) {
                             return ThermalReading(tempC, thermalState, ThermalSource.KERNEL_ZONE, typeStr)
@@ -1121,40 +1187,50 @@ class SystemRepository(private val context: Context) {
     }.flowOn(Dispatchers.IO)
 
     private fun measureHttpBandwidthMbps(): Double {
-        var conn: HttpURLConnection? = null
-        return try {
-            val url = URL("https://www.gstatic.com/webp/gallery/1.webp")
-            conn = (url.openConnection() as HttpURLConnection).apply {
-                connectTimeout = 3000
-                readTimeout = 4000
-                requestMethod = "GET"
-                useCaches = false
-            }
-            val tStart = System.nanoTime()
-            conn.connect()
-            if (conn.responseCode !in 200..299) return 0.0
-
-            val buffer = ByteArray(16 * 1024)
-            var totalBytes = 0L
-            conn.inputStream.use { stream ->
-                while (true) {
-                    val read = stream.read(buffer)
-                    if (read <= 0) break
-                    totalBytes += read
+        val urls = listOf(
+            "https://www.gstatic.com/webp/gallery/5.webp",
+            "https://www.gstatic.com/webp/gallery/1.webp"
+        )
+        for (targetUrl in urls) {
+            var conn: HttpURLConnection? = null
+            try {
+                val url = URL(targetUrl)
+                conn = (url.openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 3000
+                    readTimeout = 4000
+                    requestMethod = "GET"
+                    useCaches = false
                 }
+                conn.connect()
+                if (conn.responseCode !in 200..299) continue
+
+                val buffer = ByteArray(16 * 1024)
+                var totalBytes = 0L
+                val tStart = System.nanoTime()
+                conn.inputStream.use { stream ->
+                    while (true) {
+                        val read = stream.read(buffer)
+                        if (read <= 0) break
+                        totalBytes += read
+                    }
+                }
+                val elapsedSec = ((System.nanoTime() - tStart) / 1_000_000_000.0).coerceAtLeast(0.001)
+                if (totalBytes <= 0L) continue
+                val mbps = (totalBytes * 8.0) / (elapsedSec * 1_000_000.0)
+                return (mbps * 10.0).roundToInt() / 10.0
+            } catch (_: Exception) {
+                // Try fallback probe URL
+            } finally {
+                conn?.disconnect()
             }
-            val elapsedSec = ((System.nanoTime() - tStart) / 1_000_000_000.0).coerceAtLeast(0.01)
-            if (totalBytes <= 0L) return 0.0
-            val mbps = (totalBytes * 8.0) / (elapsedSec * 1_000_000.0)
-            (mbps * 10.0).roundToInt() / 10.0
-        } catch (_: Exception) {
-            0.0
-        } finally {
-            conn?.disconnect()
         }
+        return 0.0
     }
 
-    fun readBatteryHealthReport(batteryIntentOverride: Intent? = null): BatteryHealthReport {
+    fun readBatteryHealthReport(
+        batteryIntentOverride: Intent? = null,
+        updateCycleTracking: Boolean = true
+    ): BatteryHealthReport {
         return try {
             val batteryIntent = batteryIntentOverride
                 ?: context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
@@ -1212,7 +1288,7 @@ class SystemRepository(private val context: Context) {
             val currentMa = try {
                 val microAmps = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW) ?: Int.MIN_VALUE
                 if (microAmps != Int.MIN_VALUE && microAmps != 0) {
-                    if (kotlin.math.abs(microAmps) > 20_000) microAmps / 1000 else microAmps
+                    if (kotlin.math.abs(microAmps) >= 1_000) microAmps / 1000 else microAmps
                 } else 0
             } catch (_: Exception) {
                 0
@@ -1239,20 +1315,21 @@ class SystemRepository(private val context: Context) {
 
             val sysfsCycleCount = if (osCycleCount < 0) readSysfsBatteryCycles() else -1
 
-            val prefs = context.getSharedPreferences("system_doctor_prefs", Context.MODE_PRIVATE)
-            val prevLevel = prefs.getInt("battery_last_level", -1)
-            var accumulatedPct = prefs.getInt("battery_accumulated_charge_pct", 0)
-            if (isPresent) {
-                if (prevLevel in 0..100 && chargePercent > prevLevel) {
-                    accumulatedPct += (chargePercent - prevLevel)
+            val (trackedCycles, nextCyclePct) = synchronized(batteryPrefsLock) {
+                val prefs = context.getSharedPreferences("system_doctor_prefs", Context.MODE_PRIVATE)
+                val prevLevel = prefs.getInt("battery_last_level", -1)
+                var accumulatedPct = prefs.getInt("battery_accumulated_charge_pct", 0)
+                if (isPresent && updateCycleTracking) {
+                    if (prevLevel in 0..100 && chargePercent > prevLevel) {
+                        accumulatedPct += (chargePercent - prevLevel)
+                    }
+                    prefs.edit {
+                        putInt("battery_last_level", chargePercent)
+                        putInt("battery_accumulated_charge_pct", accumulatedPct)
+                    }
                 }
-                prefs.edit()
-                    .putInt("battery_last_level", chargePercent)
-                    .putInt("battery_accumulated_charge_pct", accumulatedPct)
-                    .apply()
+                (accumulatedPct / 100) to (accumulatedPct % 100)
             }
-            val trackedCycles = accumulatedPct / 100
-            val nextCyclePct = accumulatedPct % 100
 
             val hwCycles = when {
                 osCycleCount >= 0 -> osCycleCount
@@ -1335,7 +1412,11 @@ class SystemRepository(private val context: Context) {
 
     fun uninstallAppIntent(packageName: String): Intent {
         return Intent(Intent.ACTION_DELETE).apply {
-            data = Uri.parse("package:$packageName")
+            data = "package:$packageName".toUri()
         }
+    }
+
+    companion object {
+        private val GHOST_TEMP_EXTENSIONS = setOf("tmp", "cache", "bak")
     }
 }

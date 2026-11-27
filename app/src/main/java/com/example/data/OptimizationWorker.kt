@@ -11,6 +11,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.example.MainActivity
@@ -26,6 +27,9 @@ class OptimizationWorker(
         val repository = SystemRepository(context)
 
         repository.optimizePerformance()
+        context.getSharedPreferences("system_doctor_prefs", Context.MODE_PRIVATE).edit {
+            putLong("last_optimize_time", System.currentTimeMillis())
+        }
 
         val storageInfo = repository.getStorageInfo()
         val freePercentage = storageInfo.freePercentage * 100.0
@@ -72,7 +76,7 @@ class OptimizationWorker(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        if (freePercentage < 15.0) {
+        if (storageInfo.totalBytes > 0L && freePercentage < 15.0) {
             val notification = NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(R.drawable.ic_notification_health)
                 .setContentTitle(context.getString(R.string.notif_low_storage_title))
@@ -89,7 +93,7 @@ class OptimizationWorker(
             notificationManager.notify(101, notification)
         }
 
-        if (memPercentage > 85.0) {
+        if (memoryInfo.totalBytes > 0L && memPercentage > 85.0) {
             val notification = NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(R.drawable.ic_notification_health)
                 .setContentTitle(context.getString(R.string.notif_high_load_title))

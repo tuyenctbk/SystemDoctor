@@ -44,6 +44,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -85,6 +87,7 @@ fun AppManagerScreen(
     onHibernate: (AppInfo) -> Unit,
     onUninstallBatch: () -> Unit
 ) {
+    val ownPackageName = LocalContext.current.packageName
     var searchFilter by remember { mutableStateOf("") }
     val filteredApps = remember(installedApps, searchFilter) {
         if (searchFilter.isBlank()) installedApps
@@ -328,9 +331,11 @@ fun AppManagerScreen(
                     items = filteredApps,
                     key = { it.packageName }
                 ) { app ->
+                    val isUninstallable = !app.isSystemApp && app.packageName != ownPackageName
                     AppRow(
                         app = app,
-                        onCheckedChange = { onToggleApp(app) },
+                        isUninstallable = isUninstallable,
+                        onCheckedChange = { if (isUninstallable) onToggleApp(app) },
                         onHibernateClick = { onHibernate(app) },
                         modifier = Modifier.animateItem()
                     )
@@ -369,15 +374,22 @@ fun AppRow(
     app: AppInfo,
     onCheckedChange: (Boolean) -> Unit,
     onHibernateClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isUninstallable: Boolean = !app.isSystemApp
 ) {
-    Row(
-        modifier = modifier
+    val rowModifier = if (isUninstallable) {
+        modifier
             .fillMaxWidth()
             .tvClickable(
                 shape = RoundedCornerShape(16.dp),
                 onClick = { onCheckedChange(!app.isSelected) }
             )
+    } else {
+        modifier.fillMaxWidth()
+    }
+
+    Row(
+        modifier = rowModifier
             .background(SurfaceNavy, RoundedCornerShape(16.dp))
             .border(1.dp, if (app.isSelected) CyanPrimary else CardBorderNavy, RoundedCornerShape(16.dp))
             .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -390,13 +402,17 @@ fun AppRow(
         ) {
             Checkbox(
                 checked = app.isSelected,
-                onCheckedChange = { onCheckedChange(it) },
+                enabled = isUninstallable,
+                onCheckedChange = { if (isUninstallable) onCheckedChange(it) },
                 colors = CheckboxDefaults.colors(
                     checkedColor = CyanPrimary,
                     uncheckedColor = CardBorderNavy,
+                    disabledUncheckedColor = CardBorderNavy.copy(alpha = 0.4f),
                     checkmarkColor = OnAccentContent
                 ),
-                modifier = Modifier.testTag("app_checkbox_${app.packageName}")
+                modifier = Modifier
+                    .focusProperties { canFocus = false }
+                    .testTag("app_checkbox_${app.packageName}")
             )
 
             Spacer(modifier = Modifier.width(6.dp))

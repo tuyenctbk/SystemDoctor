@@ -35,7 +35,7 @@
     <string name="gauge_help_storage_title">Kesehatan Penyimpanan</string>
     <string name="gauge_help_storage_desc">Memantau ruang flash tersedia dan penumpukan cache. Skor lebih tinggi berarti kapasitas lebih lega.</string>
     <string name="gauge_help_memory_title">Beban Memori</string>
-    <string name="gauge_help_memory_desc">Persentase langsung RAM yang dipakai. Menjaga di bawah 85% membantu mencegah patah-patah saat 4K.</string>
+    <string name="gauge_help_memory_desc" formatted="false">Persentase langsung RAM yang dipakai. Menjaga di bawah 85% membantu mencegah patah-patah saat 4K.</string>
     <string name="gauge_help_network_title">Kualitas Jaringan</string>
     <string name="gauge_help_network_desc">Stabilitas latensi dan indeks jitter waktu nyata terhadap server edge.</string>
     <string name="close_guide">Tutup panduan</string>
@@ -236,7 +236,7 @@
     <string name="onboarding_desc_diagnostics">Jalankan uji API untuk suhu CPU, daya baterai dan estimasi siklus, refresh rate, serta pengukur HTTP.</string>
     <string name="onboarding_title_hunter">Penganalisis Ruang &amp; Pembersih Cache</string>
     <string name="onboarding_desc_hunter">Temukan file besar dan folder cache sisa, lalu bebaskan ruang internal dengan aman dalam satu klik.</string>
-    <string name="onboarding_title_ready">100% Bebas Iklan &amp; Selalu Mengawasi</string>
+    <string name="onboarding_title_ready" formatted="false">100% Bebas Iklan &amp; Selalu Mengawasi</string>
     <string name="onboarding_desc_ready">Pemeriksaan terjadwal opsional mengingatkan sebelum ruang penuh atau RAM tinggi mengganggu tayangan.</string>
     <string name="onboarding_action_next">LANJUT</string>
     <string name="onboarding_action_back">KEMBALI</string>
@@ -347,7 +347,7 @@
     <string name="donate_header_action">Dukung Pengembang</string>
     <string name="supporter_badge_label">PENDUKUNG AKTIF</string>
     <string name="donate_dialog_title">Dukung System Doctor</string>
-    <string name="donate_dialog_subtitle">100% Independen, Offline &amp; Bebas Iklan. Donasi sukarela mendanai pembaruan dan uji perangkat TV.</string>
+    <string name="donate_dialog_subtitle" formatted="false">100% Independen, Offline &amp; Bebas Iklan. Donasi sukarela mendanai pembaruan dan uji perangkat TV.</string>
     <string name="donate_tab_play">Google Play</string>
     <string name="donate_tab_paypal">PayPal &amp; QR</string>
     <string name="donate_tab_kofi">Ko-fi</string>
@@ -374,12 +374,12 @@
     <string name="donate_kofi_note">Dukung pengembangan independen di Ko-fi. Pindai QR di TV atau buka di browser.</string>
     <string name="donate_kofi_open">BUKA KO-FI</string>
     <string name="donate_banner_title">TV terasa lebih lancar?</string>
-    <string name="donate_banner_desc">System Doctor 100% bebas iklan. Dukung pengembangan independen kapan saja.</string>
+    <string name="donate_banner_desc" formatted="false">System Doctor 100% bebas iklan. Dukung pengembangan independen kapan saja.</string>
     <string name="donate_banner_cta">DUKUNG</string>
     <string name="donate_dismiss">Tutup</string>
     <string name="donate_post_op_prompt">Membantu hari Anda? Traktir kopi agar System Doctor tetap bebas iklan.</string>
     <string name="donate_settings_title">DUKUNG PENGEMBANGAN INDEPENDEN</string>
-    <string name="donate_settings_badge">100% OFFLINE &amp; BEBAS IKLAN</string>
+    <string name="donate_settings_badge" formatted="false">100% OFFLINE &amp; BEBAS IKLAN</string>
     <string name="donate_settings_desc">Dibangun mandiri tanpa iklan dan tanpa pelacakan. Pilih Google Play, PayPal QR, atau Ko-fi.</string>
     <string name="donate_settings_supporter_desc">Terima kasih telah menjadi Pendukung Aktif! Dukungan Anda mendorong pembaruan Smart TV.</string>
     <string name="donate_settings_action">DONASI / TIP</string>

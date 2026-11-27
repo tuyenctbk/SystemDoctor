@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -462,17 +463,24 @@ private fun SimpleDiagnosticGauge(
 
                 val sweep = animatedSweepProgress * 240f
                 if (sweep > 1f) {
-                    drawArc(
-                        brush = Brush.sweepGradient(
-                            colors = listOf(accentColor.copy(alpha = 0.45f), accentColor)
-                        ),
-                        startAngle = 150f,
-                        sweepAngle = sweep,
-                        useCenter = false,
-                        topLeft = Offset(center.x - radius, center.y - radius),
-                        size = Size(radius * 2f, radius * 2f),
-                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                    )
+                    rotate(degrees = 150f, pivot = center) {
+                        drawArc(
+                            brush = Brush.sweepGradient(
+                                colorStops = arrayOf(
+                                    0f to accentColor.copy(alpha = 0.45f),
+                                    0.7f to accentColor,
+                                    1f to accentColor
+                                ),
+                                center = center
+                            ),
+                            startAngle = 0f,
+                            sweepAngle = sweep,
+                            useCenter = false,
+                            topLeft = Offset(center.x - radius, center.y - radius),
+                            size = Size(radius * 2f, radius * 2f),
+                            style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                        )
+                    }
                 }
             }
 

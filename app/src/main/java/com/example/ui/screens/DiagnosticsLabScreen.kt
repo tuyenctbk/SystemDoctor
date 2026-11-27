@@ -11,7 +11,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,9 +55,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -399,65 +404,65 @@ fun DiagnosticsLabScreen(
                                 )
                                 Spacer(modifier = Modifier.height(6.dp))
 
-                            audit.grantedApps.take(4).forEach { app ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 4.dp)
-                                        .background(DeepBackground, RoundedCornerShape(12.dp))
-                                        .border(1.dp, CardBorderNavy, RoundedCornerShape(12.dp))
-                                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
+                                audit.grantedApps.take(4).forEach { app ->
                                     Row(
-                                        modifier = Modifier.weight(1f),
-                                        verticalAlignment = Alignment.CenterVertically
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 4.dp)
+                                            .background(DeepBackground, RoundedCornerShape(12.dp))
+                                            .border(1.dp, CardBorderNavy, RoundedCornerShape(12.dp))
+                                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(7.dp)
-                                                .background(WarningAmber, CircleShape)
-                                        )
-                                        Spacer(modifier = Modifier.width(10.dp))
-                                        Column {
-                                            Text(
-                                                text = app.appLabel,
-                                                style = MaterialTheme.typography.titleSmall,
-                                                color = TextPrimary,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
+                                        Row(
+                                            modifier = Modifier.weight(1f),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(7.dp)
+                                                    .background(WarningAmber, CircleShape)
                                             )
+                                            Spacer(modifier = Modifier.width(10.dp))
+                                            Column {
+                                                Text(
+                                                    text = app.appLabel,
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    color = TextPrimary,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                Text(
+                                                    text = app.packageName,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = TextSecondary,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+
+                                        Spacer(modifier = Modifier.width(8.dp))
+
+                                        OutlinedButton(
+                                            onClick = { onRevokePermission(app.packageName) },
+                                            border = BorderStroke(1.dp, CardBorderNavy),
+                                            shape = RoundedCornerShape(10.dp),
+                                            colors = ButtonDefaults.outlinedButtonColors(containerColor = MedicalGlowBlue),
+                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                            modifier = Modifier
+                                                .heightIn(min = 40.dp)
+                                                .tvFocusable(shape = RoundedCornerShape(10.dp))
+                                                .testTag("revoke_${audit.category.name.lowercase()}_${app.packageName}")
+                                        ) {
                                             Text(
-                                                text = app.packageName,
+                                                text = stringResource(R.string.revoke_action),
                                                 style = MaterialTheme.typography.labelSmall,
-                                                color = TextSecondary,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
+                                                color = CyanPrimary,
+                                                fontWeight = FontWeight.Bold
                                             )
                                         }
-                                    }
-
-                                    Spacer(modifier = Modifier.width(8.dp))
-
-                                    OutlinedButton(
-                                        onClick = { onRevokePermission(app.packageName) },
-                                        border = BorderStroke(1.dp, CardBorderNavy),
-                                        shape = RoundedCornerShape(10.dp),
-                                        colors = ButtonDefaults.outlinedButtonColors(containerColor = MedicalGlowBlue),
-                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                                        modifier = Modifier
-                                            .heightIn(min = 40.dp)
-                                            .tvFocusable(shape = RoundedCornerShape(10.dp))
-                                            .testTag("revoke_${app.packageName}")
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.revoke_action),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = CyanPrimary,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
                                     }
                                 }
                             }
@@ -547,8 +552,21 @@ private fun SettingsToggleCard(
                 uncheckedThumbColor = TextSecondary,
                 uncheckedTrackColor = DeepBackground
             ),
-            modifier = Modifier.testTag(switchTestTag)
+            modifier = Modifier
+                .focusProperties { canFocus = false }
+                .testTag(switchTestTag)
         )
+    }
+}
+
+private fun Modifier.dismissOnTvKey(onDismiss: () -> Unit): Modifier = onPreviewKeyEvent { event ->
+    if (event.type == KeyEventType.KeyUp &&
+        (event.key == Key.DirectionCenter || event.key == Key.Enter || event.key == Key.Back)
+    ) {
+        onDismiss()
+        true
+    } else {
+        false
     }
 }
 
@@ -556,7 +574,7 @@ private fun SettingsToggleCard(
 fun DeadPixelTestOverlay(colorIndex: Int, onDismiss: () -> Unit) {
     BackHandler(onBack = onDismiss)
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    LaunchedEffect(Unit) { try { focusRequester.requestFocus() } catch (_: Exception) { } }
 
     val colors = listOf(Color.Red, Color.Green, Color.Blue, Color.White, Color.Black)
     val chosenColor = colors.getOrElse(colorIndex) { Color.Red }
@@ -566,7 +584,7 @@ fun DeadPixelTestOverlay(colorIndex: Int, onDismiss: () -> Unit) {
             .fillMaxSize()
             .background(chosenColor)
             .focusRequester(focusRequester)
-            .focusable()
+            .dismissOnTvKey(onDismiss)
             .clickable(onClick = onDismiss)
             .testTag("dead_pixel_overlay"),
         contentAlignment = Alignment.Center
@@ -590,7 +608,7 @@ fun DeadPixelTestOverlay(colorIndex: Int, onDismiss: () -> Unit) {
 fun StrobeRepairOverlay(onDismiss: () -> Unit) {
     BackHandler(onBack = onDismiss)
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    LaunchedEffect(Unit) { try { focusRequester.requestFocus() } catch (_: Exception) { } }
 
     val transition = rememberInfiniteTransition(label = "Strobe")
     val strobeColorAlpha by transition.animateFloat(
@@ -610,7 +628,7 @@ fun StrobeRepairOverlay(onDismiss: () -> Unit) {
             .fillMaxSize()
             .background(color)
             .focusRequester(focusRequester)
-            .focusable()
+            .dismissOnTvKey(onDismiss)
             .clickable(onClick = onDismiss)
             .testTag("strobe_overlay"),
         contentAlignment = Alignment.Center
@@ -637,7 +655,7 @@ fun StrobeRepairOverlay(onDismiss: () -> Unit) {
 fun ColorCycleOverlay(onDismiss: () -> Unit) {
     BackHandler(onBack = onDismiss)
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    LaunchedEffect(Unit) { try { focusRequester.requestFocus() } catch (_: Exception) { } }
 
     val colors = listOf(Color.Red, Color.Green, Color.Blue, Color.White, Color.Black)
     var activeIdx by remember { mutableIntStateOf(0) }
@@ -654,7 +672,7 @@ fun ColorCycleOverlay(onDismiss: () -> Unit) {
             .fillMaxSize()
             .background(colors[activeIdx])
             .focusRequester(focusRequester)
-            .focusable()
+            .dismissOnTvKey(onDismiss)
             .clickable(onClick = onDismiss)
             .testTag("color_cycle_overlay"),
         contentAlignment = Alignment.Center

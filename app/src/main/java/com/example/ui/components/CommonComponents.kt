@@ -16,7 +16,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -100,6 +99,11 @@ import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.WarningAmber
 
+/**
+ * Applies Android TV focus ring + scale highlight to an already-focusable/clickable Material3
+ * component (Button, IconButton, NavigationBarItem, NavigationRailItem) without injecting a
+ * competing outer .focusable() target that would intercept D-pad OK/Enter clicks.
+ */
 @Composable
 fun Modifier.tvFocusable(
     shape: Shape = RoundedCornerShape(14.dp),
@@ -123,10 +127,9 @@ fun Modifier.tvFocusable(
         label = "tvFocusColor"
     )
     return this
-        .onFocusChanged { isFocused = it.isFocused }
+        .onFocusChanged { isFocused = it.hasFocus }
         .scale(scale)
         .border(width = borderWidth, color = borderColor, shape = shape)
-        .focusable()
 }
 
 @Composable

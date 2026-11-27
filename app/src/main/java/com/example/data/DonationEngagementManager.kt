@@ -1,6 +1,7 @@
 package com.example.data
 
 import android.content.Context
+import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,18 +32,18 @@ class DonationEngagementManager(context: Context) {
 
     private val prefs = context.getSharedPreferences("system_doctor_prefs", Context.MODE_PRIVATE)
 
-    private val _state = MutableStateFlow(computeState(DonationPromptTrigger.None))
-    val state: StateFlow<DonationEngagementState> = _state.asStateFlow()
-
     init {
         if (!prefs.contains(KEY_FIRST_INSTALL_TS)) {
-            prefs.edit().putLong(KEY_FIRST_INSTALL_TS, System.currentTimeMillis()).apply()
+            prefs.edit { putLong(KEY_FIRST_INSTALL_TS, System.currentTimeMillis()) }
         }
     }
 
+    private val _state = MutableStateFlow(computeState(DonationPromptTrigger.None))
+    val state: StateFlow<DonationEngagementState> = _state.asStateFlow()
+
     fun recordAppLaunch() {
         val next = prefs.getInt(KEY_APP_LAUNCHES, 0) + 1
-        prefs.edit().putInt(KEY_APP_LAUNCHES, next).apply()
+        prefs.edit { putInt(KEY_APP_LAUNCHES, next) }
         // Never show popup dialog on app start; only refresh passive eligibility flags.
         _state.value = computeState(DonationPromptTrigger.None)
     }
@@ -53,7 +54,7 @@ class DonationEngagementManager(context: Context) {
      */
     fun recordSuccessfulOperation() {
         val nextOps = prefs.getInt(KEY_SUCCESSFUL_OPS, 0) + 1
-        prefs.edit().putInt(KEY_SUCCESSFUL_OPS, nextOps).apply()
+        prefs.edit { putInt(KEY_SUCCESSFUL_OPS, nextOps) }
 
         if (isSupporter()) {
             _state.value = computeState(DonationPromptTrigger.None)
@@ -65,19 +66,20 @@ class DonationEngagementManager(context: Context) {
         val lastAutoPromptTs = prefs.getLong(KEY_AUTO_PROMPT_SHOWN_TS, 0L)
         val autoPromptCooldownElapsed = (now - lastAutoPromptTs) >= THIRTY_DAYS_MS
         val lastMilestoneShown = prefs.getInt(KEY_LAST_MILESTONE_SHOWN, 0)
+        val eligibleMilestone = MILESTONES.firstOrNull { nextOps >= it && it > lastMilestoneShown }
 
         val trigger = when {
-            // Gamified milestones (10, 25, 50 tasks) — each celebrated at most once
-            nextOps in MILESTONES && nextOps > lastMilestoneShown -> {
-                prefs.edit()
-                    .putInt(KEY_LAST_MILESTONE_SHOWN, nextOps)
-                    .putLong(KEY_AUTO_PROMPT_SHOWN_TS, now)
-                    .apply()
-                DonationPromptTrigger.Milestone(nextOps)
+            // Gamified milestones (10, 25, 50 tasks) — respect install age & 30-day dialog cooldown
+            eligibleMilestone != null && daysSinceInstall >= 2 && autoPromptCooldownElapsed -> {
+                prefs.edit {
+                    putInt(KEY_LAST_MILESTONE_SHOWN, eligibleMilestone)
+                    putLong(KEY_AUTO_PROMPT_SHOWN_TS, now)
+                }
+                DonationPromptTrigger.Milestone(eligibleMilestone)
             }
             // Smart Auto-Prompt: 7+ successful operations, 2+ days since install, 30-day cooldown
             nextOps >= 7 && daysSinceInstall >= 2 && autoPromptCooldownElapsed -> {
-                prefs.edit().putLong(KEY_AUTO_PROMPT_SHOWN_TS, now).apply()
+                prefs.edit { putLong(KEY_AUTO_PROMPT_SHOWN_TS, now) }
                 DonationPromptTrigger.SmartAutoPrompt
             }
             else -> DonationPromptTrigger.None
@@ -87,17 +89,17 @@ class DonationEngagementManager(context: Context) {
     }
 
     fun dismissHomeBanner() {
-        prefs.edit().putLong(KEY_BANNER_DISMISSED_TS, System.currentTimeMillis()).apply()
+        prefs.edit { putLong(KEY_BANNER_DISMISSED_TS, System.currentTimeMillis()) }
         _state.value = computeState(_state.value.activePromptTrigger)
     }
 
     fun dismissActivePrompt() {
-        prefs.edit().putLong(KEY_AUTO_PROMPT_SHOWN_TS, System.currentTimeMillis()).apply()
+        prefs.edit { putLong(KEY_AUTO_PROMPT_SHOWN_TS, System.currentTimeMillis()) }
         _state.value = computeState(DonationPromptTrigger.None)
     }
 
     fun markSupporterUnlocked() {
-        prefs.edit().putBoolean(KEY_IS_SUPPORTER, true).apply()
+        prefs.edit { putBoolean(KEY_IS_SUPPORTER, true) }
         _state.value = computeState(DonationPromptTrigger.None)
     }
 

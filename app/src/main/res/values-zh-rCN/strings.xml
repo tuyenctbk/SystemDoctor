@@ -35,7 +35,7 @@
     <string name="gauge_help_storage_title">存储健康度</string>
     <string name="gauge_help_storage_desc">监测可用闪存空间与缓存堆积情况。分数越高说明可用空间越充足。</string>
     <string name="gauge_help_memory_title">内存负载</string>
-    <string name="gauge_help_memory_desc">实时已用 RAM 百分比。保持在 85% 以下有助于避免 4K 播放掉帧。</string>
+    <string name="gauge_help_memory_desc" formatted="false">实时已用 RAM 百分比。保持在 85% 以下有助于避免 4K 播放掉帧。</string>
     <string name="gauge_help_network_title">网络质量</string>
     <string name="gauge_help_network_desc">针对边缘服务器测量的实时延迟稳定性与抖动指标。</string>
     <string name="close_guide">关闭说明</string>
@@ -236,7 +236,7 @@
     <string name="onboarding_desc_diagnostics">通过系统接口检测 CPU 温度、电池电量与循环健康、屏幕刷新率及 HTTP 速率仪表。</string>
     <string name="onboarding_title_hunter">存储分析与缓存清理</string>
     <string name="onboarding_desc_hunter">快速发现大文件与残留缓存目录，一键安全释放内部存储空间。</string>
-    <string name="onboarding_title_ready">100% 无广告，全天候守护</string>
+    <string name="onboarding_title_ready" formatted="false">100% 无广告，全天候守护</string>
     <string name="onboarding_desc_ready">可选的定时后台巡检可在存储不足或内存过载影响播放前及时提醒您。</string>
     <string name="onboarding_action_next">下一步</string>
     <string name="onboarding_action_back">上一步</string>
@@ -347,7 +347,7 @@
     <string name="donate_header_action">支持开发</string>
     <string name="supporter_badge_label">活跃支持者</string>
     <string name="donate_dialog_title">支持 System Doctor</string>
-    <string name="donate_dialog_subtitle">100% 独立开发、离线可用且无广告。您的自愿赞赏将用于版本更新与电视真机测试。</string>
+    <string name="donate_dialog_subtitle" formatted="false">100% 独立开发、离线可用且无广告。您的自愿赞赏将用于版本更新与电视真机测试。</string>
     <string name="donate_tab_play">Google Play</string>
     <string name="donate_tab_paypal">PayPal 与二维码</string>
     <string name="donate_tab_kofi">Ko-fi</string>
@@ -374,12 +374,12 @@
     <string name="donate_kofi_note">通过 Ko-fi 支持独立开发。在电视上扫码或在浏览器中打开。</string>
     <string name="donate_kofi_open">打开 KO-FI</string>
     <string name="donate_banner_title">电视运行更流畅了吗？</string>
-    <string name="donate_banner_desc">System Doctor 100% 无广告，随时欢迎支持独立开发。</string>
+    <string name="donate_banner_desc" formatted="false">System Doctor 100% 无广告，随时欢迎支持独立开发。</string>
     <string name="donate_banner_cta">支持</string>
     <string name="donate_dismiss">关闭</string>
     <string name="donate_post_op_prompt">帮到您了吗？请开发者喝杯咖啡，保持无广告体验。</string>
     <string name="donate_settings_title">支持独立开发</string>
-    <string name="donate_settings_badge">100% 离线且无广告</string>
+    <string name="donate_settings_badge" formatted="false">100% 离线且无广告</string>
     <string name="donate_settings_desc">独立研发，零广告、零追踪。可通过 Google Play、PayPal 二维码或 Ko-fi 支持。</string>
     <string name="donate_settings_supporter_desc">感谢您成为活跃支持者！您的支持持续推动智能电视功能更新。</string>
     <string name="donate_settings_action">赞赏 / 支持</string>

@@ -35,7 +35,7 @@
     <string name="gauge_help_storage_title">Speicherzustand</string>
     <string name="gauge_help_storage_desc">Überwacht freien Flash-Speicher und Cache-Wachstum. Höhere Werte bedeuten mehr Reserven.</string>
     <string name="gauge_help_memory_title">Arbeitsspeicher-Last</string>
-    <string name="gauge_help_memory_desc">Aktueller Anteil belegten RAMs. Unter 85% hilft Ruckler bei 4K-Streams zu vermeiden.</string>
+    <string name="gauge_help_memory_desc" formatted="false">Aktueller Anteil belegten RAMs. Unter 85% hilft Ruckler bei 4K-Streams zu vermeiden.</string>
     <string name="gauge_help_network_title">Netzwerkqualität</string>
     <string name="gauge_help_network_desc">Echtzeit-Latenzstabilität und Jitter-Index zu Edge-Servern.</string>
     <string name="close_guide">Anleitung schließen</string>
@@ -236,7 +236,7 @@
     <string name="onboarding_desc_diagnostics">Prüfen Sie CPU-Temperatur, Akkustand und Zyklen, Bildwiederholrate sowie HTTP-Speed.</string>
     <string name="onboarding_title_hunter">Speicheranalyse &amp; Cache-Reiniger</string>
     <string name="onboarding_desc_hunter">Finden Sie große Dateien und Rest-Caches und geben Sie TV-Speicher sicher frei.</string>
-    <string name="onboarding_title_ready">100% werbefrei &amp; wachsam</string>
+    <string name="onboarding_title_ready" formatted="false">100% werbefrei &amp; wachsam</string>
     <string name="onboarding_desc_ready">Optionale geplante Prüfungen warnen vor Speicher- oder RAM-Engpässen.</string>
     <string name="onboarding_action_next">WEITER</string>
     <string name="onboarding_action_back">ZURÜCK</string>
@@ -347,7 +347,7 @@
     <string name="donate_header_action">Entwicklung unterstützen</string>
     <string name="supporter_badge_label">AKTIVER UNTERSTÜTZER</string>
     <string name="donate_dialog_title">System Doctor unterstützen</string>
-    <string name="donate_dialog_subtitle">100% unabhängig, offline &amp; werbefrei. Freiwillige Spenden finanzieren Updates und TV-Tests.</string>
+    <string name="donate_dialog_subtitle" formatted="false">100% unabhängig, offline &amp; werbefrei. Freiwillige Spenden finanzieren Updates und TV-Tests.</string>
     <string name="donate_tab_play">Google Play</string>
     <string name="donate_tab_paypal">PayPal &amp; QR</string>
     <string name="donate_tab_kofi">Ko-fi</string>
@@ -374,12 +374,12 @@
     <string name="donate_kofi_note">Unabhängige Entwicklung auf Ko-fi unterstützen. QR scannen oder im Browser öffnen.</string>
     <string name="donate_kofi_open">KO-FI ÖFFNEN</string>
     <string name="donate_banner_title">Läuft Ihr TV flüssiger?</string>
-    <string name="donate_banner_desc">System Doctor ist 100% werbefrei. Unterstützen Sie das Projekt jederzeit freiwillig.</string>
+    <string name="donate_banner_desc" formatted="false">System Doctor ist 100% werbefrei. Unterstützen Sie das Projekt jederzeit freiwillig.</string>
     <string name="donate_banner_cta">SPENDEN</string>
     <string name="donate_dismiss">Schließen</string>
     <string name="donate_post_op_prompt">Hilfreich gewesen? Spendieren Sie einen Kaffee für werbefreie Updates.</string>
     <string name="donate_settings_title">UNABHÄNGIGE ENTWICKLUNG FÖRDERN</string>
-    <string name="donate_settings_badge">100% OFFLINE &amp; WERBEFREI</string>
+    <string name="donate_settings_badge" formatted="false">100% OFFLINE &amp; WERBEFREI</string>
     <string name="donate_settings_desc">Unabhängig entwickelt ohne Werbung und Tracking. Über Google Play, PayPal QR oder Ko-fi unterstützen.</string>
     <string name="donate_settings_supporter_desc">Danke, dass Sie Aktiver Unterstützer sind! Ihr Beitrag ermöglicht laufende Smart-TV-Updates.</string>
     <string name="donate_settings_action">SPENDEN / TRINKGELD</string>

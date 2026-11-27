@@ -35,7 +35,7 @@
     <string name="gauge_help_storage_title">Sức khỏe lưu trữ</string>
     <string name="gauge_help_storage_desc">Theo dõi dung lượng flash trống và mức tích tụ cache. Điểm cao nghĩa là không gian lưu trữ dồi dào.</string>
     <string name="gauge_help_memory_title">Tải bộ nhớ RAM</string>
-    <string name="gauge_help_memory_desc">Tỷ lệ phần trăm RAM đang cấp phát. Giữ dưới 85% giúp tránh giật khung hình khi phát 4K.</string>
+    <string name="gauge_help_memory_desc" formatted="false">Tỷ lệ phần trăm RAM đang cấp phát. Giữ dưới 85% giúp tránh giật khung hình khi phát 4K.</string>
     <string name="gauge_help_network_title">Chất lượng mạng</string>
     <string name="gauge_help_network_desc">Độ ổn định độ trễ và chỉ số jitter đo tới máy chủ biên theo thời gian thực.</string>
     <string name="close_guide">Đóng hướng dẫn</string>
@@ -236,7 +236,7 @@
     <string name="onboarding_desc_diagnostics">Kiểm tra nhiệt độ CPU, mức pin và ước tính chu kỳ sạc, tần số quét và đồng hồ tốc độ HTTP.</string>
     <string name="onboarding_title_hunter">Phân tích lưu trữ &amp; Dọn cache</string>
     <string name="onboarding_desc_hunter">Tìm tệp lớn và thư mục cache tồn dư rồi giải phóng dung lượng TV an toàn chỉ với một chạm.</string>
-    <string name="onboarding_title_ready">100% Không quảng cáo &amp; Luôn bảo vệ</string>
+    <string name="onboarding_title_ready" formatted="false">100% Không quảng cáo &amp; Luôn bảo vệ</string>
     <string name="onboarding_desc_ready">Tùy chọn kiểm tra định kỳ chạy nền giúp cảnh báo sớm trước khi đầy bộ nhớ hay nghẽn RAM.</string>
     <string name="onboarding_action_next">TIẾP THEO</string>
     <string name="onboarding_action_back">QUAY LẠI</string>
@@ -347,7 +347,7 @@
     <string name="donate_header_action">Ủng hộ phát triển</string>
     <string name="supporter_badge_label">NGƯỜI ỦNG HỘ</string>
     <string name="donate_dialog_title">Ủng hộ System Doctor</string>
-    <string name="donate_dialog_subtitle">100% Độc lập, Ngoại tuyến &amp; Không quảng cáo. Đóng góp tự nguyện giúp duy trì cập nhật và thử nghiệm TV.</string>
+    <string name="donate_dialog_subtitle" formatted="false">100% Độc lập, Ngoại tuyến &amp; Không quảng cáo. Đóng góp tự nguyện giúp duy trì cập nhật và thử nghiệm TV.</string>
     <string name="donate_tab_play">Google Play</string>
     <string name="donate_tab_paypal">PayPal &amp; QR</string>
     <string name="donate_tab_kofi">Ko-fi</string>
@@ -374,12 +374,12 @@
     <string name="donate_kofi_note">Ủng hộ phát triển độc lập trên Ko-fi. Quét QR trên TV hoặc mở trong trình duyệt.</string>
     <string name="donate_kofi_open">MỞ KO-FI</string>
     <string name="donate_banner_title">TV hoạt động mượt hơn chứ?</string>
-    <string name="donate_banner_desc">System Doctor 100% không quảng cáo. Ủng hộ nhà phát triển độc lập bất cứ lúc nào.</string>
+    <string name="donate_banner_desc" formatted="false">System Doctor 100% không quảng cáo. Ủng hộ nhà phát triển độc lập bất cứ lúc nào.</string>
     <string name="donate_banner_cta">ỦNG HỘ</string>
     <string name="donate_dismiss">Đóng</string>
     <string name="donate_post_op_prompt">Hữu ích hôm nay chứ? Mời ly cà phê để giữ ứng dụng luôn không quảng cáo.</string>
     <string name="donate_settings_title">ỦNG HỘ PHÁT TRIỂN ĐỘC LẬP</string>
-    <string name="donate_settings_badge">100% NGOẠI TUYẾN &amp; KHÔNG QUẢNG CÁO</string>
+    <string name="donate_settings_badge" formatted="false">100% NGOẠI TUYẾN &amp; KHÔNG QUẢNG CÁO</string>
     <string name="donate_settings_desc">Phát triển độc lập, không quảng cáo và không theo dõi. Chọn Google Play, PayPal QR hoặc Ko-fi.</string>
     <string name="donate_settings_supporter_desc">Cảm ơn bạn đã trở thành Người ủng hộ! Đóng góp của bạn giúp duy trì cập nhật Smart TV.</string>
     <string name="donate_settings_action">ỦNG HỘ / GỬI TIP</string>

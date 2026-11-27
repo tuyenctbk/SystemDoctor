@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -51,6 +52,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,11 +64,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -134,7 +131,19 @@ fun OnboardingScreen(onFinished: () -> Unit) {
     }
 
     var currentPageIndex by remember { mutableIntStateOf(0) }
+    var completed by remember { mutableStateOf(false) }
     val ctaFocusRequester = remember { FocusRequester() }
+
+    fun finishOnce() {
+        if (!completed) {
+            completed = true
+            onFinished()
+        }
+    }
+
+    BackHandler(enabled = currentPageIndex > 0) {
+        currentPageIndex--
+    }
 
     LaunchedEffect(Unit) {
         try { ctaFocusRequester.requestFocus() } catch (_: Exception) { }
@@ -159,25 +168,6 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                     colors = listOf(MedicalGlowBlue.copy(alpha = 0.28f), DeepBackground)
                 )
             )
-            .onPreviewKeyEvent { event ->
-                if (event.type == KeyEventType.KeyUp) {
-                    when (event.key) {
-                        Key.DirectionRight -> {
-                            if (currentPageIndex < pages.size - 1) {
-                                currentPageIndex++
-                                true
-                            } else false
-                        }
-                        Key.DirectionLeft -> {
-                            if (currentPageIndex > 0) {
-                                currentPageIndex--
-                                true
-                            } else false
-                        }
-                        else -> false
-                    }
-                } else false
-            }
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -213,7 +203,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                 }
 
                 TextButton(
-                    onClick = onFinished,
+                    onClick = { finishOnce() },
                     modifier = Modifier
                         .heightIn(min = 48.dp)
                         .tvFocusable(shape = RoundedCornerShape(10.dp))
@@ -369,7 +359,7 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                         if (currentPageIndex < pages.size - 1) {
                             currentPageIndex++
                         } else {
-                            onFinished()
+                            finishOnce()
                         }
                     },
                     colors = ButtonDefaults.buttonColors(

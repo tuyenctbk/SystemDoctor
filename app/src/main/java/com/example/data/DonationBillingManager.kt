@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.util.Log
+import androidx.core.content.edit
 import com.android.billingclient.api.AcknowledgePurchaseParams
 import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.BillingClientStateListener
@@ -17,18 +18,22 @@ import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
 import com.example.R
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.lang.ref.WeakReference
 import kotlin.coroutines.resume
 
@@ -79,7 +84,8 @@ class DonationBillingManager(
 
     private val appContext: Context = hostContext.applicationContext
     private var hostActivityRef: WeakReference<Activity?> = WeakReference(hostContext.findActivity())
-    private var billingClientInitializedWithActivity: Boolean = hostContext.findActivity() != null
+    private val connectionLock = Any()
+    private var pendingConnection: CompletableDeferred<Boolean>? = null
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -94,9 +100,9 @@ class DonationBillingManager(
     private val _events = MutableSharedFlow<BillingFeedbackEvent>(extraBufferCapacity = 4)
     val events: SharedFlow<BillingFeedbackEvent> = _events.asSharedFlow()
 
-    private var billingClient: BillingClient = buildBillingClient(
-        hostContext.findActivity() ?: appContext
-    )
+    // Always bind BillingClient to Application context to avoid leaking destroyed Activities
+    // across configuration changes; pass live Activity strictly to launchBillingFlow().
+    private val billingClient: BillingClient = buildBillingClient(appContext)
 
     init {
         connectAndQuery()
@@ -114,23 +120,13 @@ class DonationBillingManager(
     }
 
     /**
-     * Binds or updates the BillingClient host Context/Activity.
-     * If BillingClient was originally initialized with Application context before an Activity
-     * was ready, this cleanly re-initializes it with the live Activity session.
+     * Binds or updates the live Activity reference used when launching Play Billing flows.
      */
     fun bindHostContext(contextOrActivity: Context) {
         val resolvedActivity = contextOrActivity.findActivity()
         if (resolvedActivity != null && !resolvedActivity.isFinishing && !resolvedActivity.isDestroyed) {
             hostActivityRef = WeakReference(resolvedActivity)
-            if (!billingClientInitializedWithActivity) {
-                try {
-                    billingClient.endConnection()
-                } catch (_: Exception) { }
-                billingClient = buildBillingClient(resolvedActivity)
-                billingClientInitializedWithActivity = true
-                _uiState.value = _uiState.value.copy(isReady = false)
-                connectAndQuery()
-            } else if (!billingClient.isReady) {
+            if (!billingClient.isReady) {
                 connectAndQuery()
             }
         }
@@ -148,26 +144,54 @@ class DonationBillingManager(
             restoreExistingPurchases()
             return
         }
-        try {
-            billingClient.startConnection(object : BillingClientStateListener {
-                override fun onBillingSetupFinished(billingResult: BillingResult) {
-                    if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
-                        _uiState.value = _uiState.value.copy(isReady = true)
-                        queryProductDetails()
-                        restoreExistingPurchases()
-                    } else {
-                        Log.w(TAG, "Billing setup returned ${billingResult.responseCode}: ${billingResult.debugMessage}")
-                        _uiState.value = _uiState.value.copy(isReady = false)
-                    }
-                }
+        startConnectionInternal(queryOnReady = true)
+    }
 
-                override fun onBillingServiceDisconnected() {
-                    _uiState.value = _uiState.value.copy(isReady = false)
+    private fun startConnectionInternal(queryOnReady: Boolean): CompletableDeferred<Boolean> {
+        synchronized(connectionLock) {
+            if (billingClient.isReady) {
+                if (queryOnReady) {
+                    queryProductDetails()
+                    restoreExistingPurchases()
                 }
-            })
-        } catch (e: Exception) {
-            Log.w(TAG, "Billing connection error", e)
-            _uiState.value = _uiState.value.copy(isReady = false)
+                return CompletableDeferred(true)
+            }
+            pendingConnection?.takeIf { !it.isCompleted }?.let { return it }
+            val deferred = CompletableDeferred<Boolean>()
+            pendingConnection = deferred
+            try {
+                billingClient.startConnection(object : BillingClientStateListener {
+                    override fun onBillingSetupFinished(billingResult: BillingResult) {
+                        val ok = billingResult.responseCode == BillingClient.BillingResponseCode.OK
+                        if (ok) {
+                            _uiState.update { it.copy(isReady = true) }
+                            queryProductDetails()
+                            restoreExistingPurchases()
+                        } else {
+                            Log.w(TAG, "Billing setup returned ${billingResult.responseCode}: ${billingResult.debugMessage}")
+                            _uiState.update { it.copy(isReady = false) }
+                        }
+                        synchronized(connectionLock) {
+                            if (pendingConnection === deferred) pendingConnection = null
+                        }
+                        deferred.complete(ok)
+                    }
+
+                    override fun onBillingServiceDisconnected() {
+                        _uiState.update { it.copy(isReady = false) }
+                        synchronized(connectionLock) {
+                            if (pendingConnection === deferred) pendingConnection = null
+                        }
+                        deferred.complete(false)
+                    }
+                })
+            } catch (e: Exception) {
+                Log.w(TAG, "Billing connection error", e)
+                _uiState.update { it.copy(isReady = false) }
+                pendingConnection = null
+                deferred.complete(false)
+            }
+            return deferred
         }
     }
 
@@ -193,7 +217,7 @@ class DonationBillingManager(
                         productDetails = details
                     )
                 }
-                _uiState.value = _uiState.value.copy(tiers = updatedTiers)
+                _uiState.update { it.copy(tiers = updatedTiers) }
             }
         }
     }
@@ -232,14 +256,14 @@ class DonationBillingManager(
             )
             return
         }
-        bindHostContext(candidateActivity)
+        hostActivityRef = WeakReference(candidateActivity)
 
         scope.launch {
-            _uiState.value = _uiState.value.copy(isPurchasing = true)
+            _uiState.update { it.copy(isPurchasing = true) }
 
             val ready = ensureConnected()
             if (!ready) {
-                _uiState.value = _uiState.value.copy(isPurchasing = false)
+                _uiState.update { it.copy(isPurchasing = false) }
                 _events.tryEmit(
                     BillingFeedbackEvent.Info(appContext.getString(R.string.donate_play_unavailable))
                 )
@@ -249,7 +273,7 @@ class DonationBillingManager(
             // Ensure ProductDetails is fetched if not already cached
             val details = tier.productDetails ?: fetchSingleProductDetails(tier.productId)
             if (details == null) {
-                _uiState.value = _uiState.value.copy(isPurchasing = false)
+                _uiState.update { it.copy(isPurchasing = false) }
                 _events.tryEmit(
                     BillingFeedbackEvent.Info(appContext.getString(R.string.donate_play_sku_unconfigured))
                 )
@@ -258,7 +282,7 @@ class DonationBillingManager(
 
             val activeActivity = hostContext?.findActivity() ?: hostActivityRef.get()
             if (activeActivity == null || activeActivity.isFinishing || activeActivity.isDestroyed || !billingClient.isReady) {
-                _uiState.value = _uiState.value.copy(isPurchasing = false)
+                _uiState.update { it.copy(isPurchasing = false) }
                 _events.tryEmit(
                     BillingFeedbackEvent.Info(appContext.getString(R.string.donate_play_unavailable))
                 )
@@ -278,7 +302,7 @@ class DonationBillingManager(
             }
 
             if (launchResult.responseCode != BillingClient.BillingResponseCode.OK) {
-                _uiState.value = _uiState.value.copy(isPurchasing = false)
+                _uiState.update { it.copy(isPurchasing = false) }
                 Log.w(TAG, "launchBillingFlow failed: ${launchResult.responseCode} ${launchResult.debugMessage}")
                 _events.tryEmit(
                     BillingFeedbackEvent.Info(appContext.getString(R.string.donate_play_unavailable))
@@ -289,48 +313,35 @@ class DonationBillingManager(
 
     private suspend fun ensureConnected(): Boolean {
         if (billingClient.isReady) return true
-        return suspendCancellableCoroutine { cont ->
-            try {
-                billingClient.startConnection(object : BillingClientStateListener {
-                    override fun onBillingSetupFinished(result: BillingResult) {
-                        val ok = result.responseCode == BillingClient.BillingResponseCode.OK
-                        _uiState.value = _uiState.value.copy(isReady = ok)
-                        if (cont.isActive) cont.resume(ok)
-                    }
-
-                    override fun onBillingServiceDisconnected() {
-                        _uiState.value = _uiState.value.copy(isReady = false)
-                        if (cont.isActive) cont.resume(false)
-                    }
-                })
-            } catch (_: Exception) {
-                if (cont.isActive) cont.resume(false)
-            }
-        }
+        return withTimeoutOrNull(BILLING_TIMEOUT_MS) {
+            startConnectionInternal(queryOnReady = false).await()
+        } ?: false
     }
 
     private suspend fun fetchSingleProductDetails(productId: String): ProductDetails? =
-        suspendCancellableCoroutine { cont ->
-            val product = QueryProductDetailsParams.Product.newBuilder()
-                .setProductId(productId)
-                .setProductType(BillingClient.ProductType.INAPP)
-                .build()
-            val params = QueryProductDetailsParams.newBuilder()
-                .setProductList(listOf(product))
-                .build()
-            billingClient.queryProductDetailsAsync(params) { result, list ->
-                if (cont.isActive) {
-                    if (result.responseCode == BillingClient.BillingResponseCode.OK) {
-                        cont.resume(list.firstOrNull())
-                    } else {
-                        cont.resume(null)
+        withTimeoutOrNull(BILLING_TIMEOUT_MS) {
+            suspendCancellableCoroutine { cont ->
+                val product = QueryProductDetailsParams.Product.newBuilder()
+                    .setProductId(productId)
+                    .setProductType(BillingClient.ProductType.INAPP)
+                    .build()
+                val params = QueryProductDetailsParams.newBuilder()
+                    .setProductList(listOf(product))
+                    .build()
+                billingClient.queryProductDetailsAsync(params) { result, list ->
+                    if (cont.isActive) {
+                        if (result.responseCode == BillingClient.BillingResponseCode.OK) {
+                            cont.resume(list.firstOrNull())
+                        } else {
+                            cont.resume(null)
+                        }
                     }
                 }
             }
         }
 
     override fun onPurchasesUpdated(billingResult: BillingResult, purchases: MutableList<Purchase>?) {
-        _uiState.value = _uiState.value.copy(isPurchasing = false)
+        _uiState.update { it.copy(isPurchasing = false) }
 
         when (billingResult.responseCode) {
             BillingClient.BillingResponseCode.OK -> {
@@ -393,11 +404,10 @@ class DonationBillingManager(
     }
 
     private fun unlockPermanentSupporter(notifyUser: Boolean) {
-        appContext.getSharedPreferences("system_doctor_prefs", Context.MODE_PRIVATE)
-            .edit()
-            .putBoolean("is_active_supporter", true)
-            .apply()
-        _uiState.value = _uiState.value.copy(isSupporter = true, isPurchasing = false)
+        appContext.getSharedPreferences("system_doctor_prefs", Context.MODE_PRIVATE).edit {
+            putBoolean("is_active_supporter", true)
+        }
+        _uiState.update { it.copy(isSupporter = true, isPurchasing = false) }
         onSupporterUnlocked()
         if (notifyUser) {
             _events.tryEmit(
@@ -407,7 +417,12 @@ class DonationBillingManager(
     }
 
     fun release() {
+        scope.cancel()
         hostActivityRef.clear()
+        synchronized(connectionLock) {
+            pendingConnection?.complete(false)
+            pendingConnection = null
+        }
         try {
             billingClient.endConnection()
         } catch (_: Exception) { }
@@ -415,6 +430,7 @@ class DonationBillingManager(
 
     companion object {
         private const val TAG = "DonationBillingManager"
+        private const val BILLING_TIMEOUT_MS = 8_000L
 
         val DEFAULT_TIERS = listOf(
             DonationTier("donate_tier_1", R.string.donate_play_tier_1, "$1.99"),

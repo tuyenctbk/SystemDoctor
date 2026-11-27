@@ -35,7 +35,7 @@
     <string name="gauge_help_storage_title">Salud del almacenamiento</string>
     <string name="gauge_help_storage_desc">Supervisa el espacio flash libre y la acumulación de caché. Puntuaciones altas indican mejor capacidad disponible.</string>
     <string name="gauge_help_memory_title">Carga de memoria</string>
-    <string name="gauge_help_memory_desc">Porcentaje en vivo de RAM asignada. Mantenerse por debajo del 85% evita tirones en reproducción 4K.</string>
+    <string name="gauge_help_memory_desc" formatted="false">Porcentaje en vivo de RAM asignada. Mantenerse por debajo del 85% evita tirones en reproducción 4K.</string>
     <string name="gauge_help_network_title">Calidad de red</string>
     <string name="gauge_help_network_desc">Estabilidad de latencia e índice de jitter medidos frente a servidores de borde.</string>
     <string name="close_guide">Cerrar guía</string>
@@ -236,7 +236,7 @@
     <string name="onboarding_desc_diagnostics">Comprueba temperatura CPU, carga y ciclos de batería, tasa de refresco y medidores HTTP.</string>
     <string name="onboarding_title_hunter">Analizador de espacio y caché</string>
     <string name="onboarding_desc_hunter">Localiza archivos grandes y carpetas caché residuales para recuperar espacio de forma segura.</string>
-    <string name="onboarding_title_ready">100% sin anuncios y siempre atento</string>
+    <string name="onboarding_title_ready" formatted="false">100% sin anuncios y siempre atento</string>
     <string name="onboarding_desc_ready">Las revisiones programadas opcionales te avisan antes de que la falta de espacio o RAM afecte la reproducción.</string>
     <string name="onboarding_action_next">SIGUIENTE</string>
     <string name="onboarding_action_back">ATRÁS</string>
@@ -347,7 +347,7 @@
     <string name="donate_header_action">Apoyar desarrollo</string>
     <string name="supporter_badge_label">COLABORADOR ACTIVO</string>
     <string name="donate_dialog_title">Apoya a System Doctor</string>
-    <string name="donate_dialog_subtitle">100% independiente, offline y sin anuncios. Las aportaciones voluntarias financian mejoras y pruebas en TV.</string>
+    <string name="donate_dialog_subtitle" formatted="false">100% independiente, offline y sin anuncios. Las aportaciones voluntarias financian mejoras y pruebas en TV.</string>
     <string name="donate_tab_play">Google Play</string>
     <string name="donate_tab_paypal">PayPal y QR</string>
     <string name="donate_tab_kofi">Ko-fi</string>
@@ -374,12 +374,12 @@
     <string name="donate_kofi_note">Apoya el desarrollo independiente en Ko-fi. Escanea el QR en la TV o ábrelo en el navegador.</string>
     <string name="donate_kofi_open">ABRIR KO-FI</string>
     <string name="donate_banner_title">¿Disfrutas una TV más fluida?</string>
-    <string name="donate_banner_desc">System Doctor es 100% libre de anuncios. Apoya su desarrollo cuando quieras.</string>
+    <string name="donate_banner_desc" formatted="false">System Doctor es 100% libre de anuncios. Apoya su desarrollo cuando quieras.</string>
     <string name="donate_banner_cta">APOYAR</string>
     <string name="donate_dismiss">Cerrar</string>
     <string name="donate_post_op_prompt">¿Te ayudó hoy? Invita un café para mantener System Doctor sin anuncios.</string>
     <string name="donate_settings_title">APOYAR DESARROLLO INDEPENDIENTE</string>
-    <string name="donate_settings_badge">100% OFFLINE Y SIN ANUNCIOS</string>
+    <string name="donate_settings_badge" formatted="false">100% OFFLINE Y SIN ANUNCIOS</string>
     <string name="donate_settings_desc">Creado de forma independiente sin anuncios ni rastreo. Elige Google Play, PayPal QR o Ko-fi.</string>
     <string name="donate_settings_supporter_desc">¡Gracias por ser Colaborador Activo! Tu apoyo impulsa nuevas actualizaciones para Smart TV.</string>
     <string name="donate_settings_action">DONAR / PROPINA</string>

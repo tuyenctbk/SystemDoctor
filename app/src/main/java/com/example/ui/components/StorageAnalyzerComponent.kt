@@ -39,12 +39,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.InstallMobile
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Radar
@@ -253,12 +253,17 @@ private fun StorageAnalyzerHeroCard(
     val rawApk = (storageInfo.apkBytes / safeTotal).coerceIn(0f, 1f)
     val rawCache = (storageInfo.cacheBytes / safeTotal).coerceIn(0f, 1f)
     val rawGhost = (storageInfo.ghostBytes / safeTotal).coerceIn(0f, 1f)
+    val accountedUsedBytes = (storageInfo.videoBytes + storageInfo.apkBytes + storageInfo.cacheBytes + storageInfo.ghostBytes)
+        .coerceAtMost(storageInfo.usedBytes)
+    val otherUsedBytes = (storageInfo.usedBytes - accountedUsedBytes).coerceAtLeast(0L)
+    val rawOtherUsed = (otherUsedBytes / safeTotal).coerceIn(0f, 1f)
     val rawFree = (storageInfo.safeFreeBytes / safeTotal).coerceIn(0f, 1f)
 
     val animVideo by animateFloatAsState(rawVideo, tween(650), label = "segVideo")
     val animApk by animateFloatAsState(rawApk, tween(650), label = "segApk")
     val animCache by animateFloatAsState(rawCache, tween(650), label = "segCache")
     val animGhost by animateFloatAsState(rawGhost, tween(650), label = "segGhost")
+    val animOtherUsed by animateFloatAsState(rawOtherUsed, tween(650), label = "segOtherUsed")
     val animFree by animateFloatAsState(rawFree, tween(650), label = "segFree")
 
     Card(
@@ -342,7 +347,7 @@ private fun StorageAnalyzerHeroCard(
                     .clip(CircleShape)
                     .background(CardBorderNavy)
             ) {
-                val sum = animVideo + animApk + animCache + animGhost + animFree
+                val sum = animVideo + animApk + animCache + animGhost + animOtherUsed + animFree
                 if (sum > 0.001f) {
                     if (animVideo > 0.002f) {
                         Box(modifier = Modifier.weight(animVideo).fillMaxHeight().background(VideoIndigo))
@@ -355,6 +360,9 @@ private fun StorageAnalyzerHeroCard(
                     }
                     if (animGhost > 0.002f) {
                         Box(modifier = Modifier.weight(animGhost).fillMaxHeight().background(CriticalRed))
+                    }
+                    if (animOtherUsed > 0.002f) {
+                        Box(modifier = Modifier.weight(animOtherUsed).fillMaxHeight().background(TextSecondary.copy(alpha = 0.45f)))
                     }
                     if (animFree > 0.002f) {
                         Box(modifier = Modifier.weight(animFree).fillMaxHeight().background(HealthyGreen))
@@ -486,7 +494,9 @@ private fun StorageAnalyzerHeroCard(
                     }
                     IconButton(
                         onClick = onDismissReclaimed,
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier
+                            .size(32.dp)
+                            .tvFocusable(shape = CircleShape)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
@@ -887,7 +897,7 @@ private fun LargeFileItemRow(
                         LargeFileCategory.VIDEO -> Icons.Default.PlayCircle
                         LargeFileCategory.APK -> Icons.Default.InstallMobile
                         LargeFileCategory.CACHE, LargeFileCategory.OBB -> Icons.Default.FolderOpen
-                        LargeFileCategory.OTHER -> Icons.Default.InsertDriveFile
+                        LargeFileCategory.OTHER -> Icons.AutoMirrored.Filled.InsertDriveFile
                     },
                     contentDescription = null,
                     tint = badgeColor,

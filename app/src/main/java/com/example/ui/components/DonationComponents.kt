@@ -6,7 +6,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.net.Uri
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -34,11 +33,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Coffee
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.Button
@@ -54,12 +53,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -72,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.net.toUri
 import com.example.R
 import com.example.data.BillingUiState
 import com.example.data.DonationPromptTrigger
@@ -91,6 +93,8 @@ import com.example.ui.theme.WarningAmber
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private const val PAYPAL_USERNAME = "systemdoctortv"
 private const val KOFI_URL = "https://ko-fi.com/systemdoctortv"
@@ -145,7 +149,7 @@ private fun openUrlOrCopyFallback(
     onFeedback: (String) -> Unit
 ) {
     try {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+        val intent = Intent(Intent.ACTION_VIEW, url.toUri()).apply {
             addCategory(Intent.CATEGORY_BROWSABLE)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
@@ -328,7 +332,9 @@ fun DonationDialog(
 
                         DonationChannel.PAYPAL_QR -> {
                             val currentUrl = selectedPayPalPreset.buildUrl()
-                            val qrBitmap = remember(currentUrl) { generateQrBitmap(currentUrl) }
+                            val qrBitmap by produceState<ImageBitmap?>(initialValue = null, currentUrl) {
+                                value = withContext(Dispatchers.Default) { generateQrBitmap(currentUrl, sizePx = 240) }
+                            }
 
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -384,19 +390,27 @@ fun DonationDialog(
                                 }
 
                                 // Live Scannable QR Code Card
-                                if (qrBitmap != null) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(176.dp)
-                                            .clip(RoundedCornerShape(18.dp))
-                                            .background(Color.White)
-                                            .padding(10.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(176.dp)
+                                        .clip(RoundedCornerShape(18.dp))
+                                        .background(Color.White)
+                                        .padding(10.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    val bmp = qrBitmap
+                                    if (bmp != null) {
                                         Image(
-                                            bitmap = qrBitmap,
+                                            bitmap = bmp,
                                             contentDescription = stringResource(R.string.donate_qr_content_desc),
+                                            filterQuality = FilterQuality.None,
                                             modifier = Modifier.size(156.dp)
+                                        )
+                                    } else {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(28.dp),
+                                            strokeWidth = 2.5.dp,
+                                            color = CyanPrimary
                                         )
                                     }
                                 }
@@ -456,7 +470,7 @@ fun DonationDialog(
                                             .tvFocusable(shape = RoundedCornerShape(12.dp))
                                             .testTag("paypal_open_button")
                                     ) {
-                                        Icon(imageVector = Icons.Default.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Icon(imageVector = Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Text(text = stringResource(R.string.donate_paypal_open), style = MaterialTheme.typography.labelLarge)
                                     }
@@ -465,7 +479,9 @@ fun DonationDialog(
                         }
 
                         DonationChannel.KOFI -> {
-                            val kofiQr = remember { generateQrBitmap(KOFI_URL) }
+                            val kofiQr by produceState<ImageBitmap?>(initialValue = null, KOFI_URL) {
+                                value = withContext(Dispatchers.Default) { generateQrBitmap(KOFI_URL, sizePx = 240) }
+                            }
 
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -490,19 +506,27 @@ fun DonationDialog(
                                     textAlign = TextAlign.Center
                                 )
 
-                                if (kofiQr != null) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(176.dp)
-                                            .clip(RoundedCornerShape(18.dp))
-                                            .background(Color.White)
-                                            .padding(10.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(176.dp)
+                                        .clip(RoundedCornerShape(18.dp))
+                                        .background(Color.White)
+                                        .padding(10.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    val bmp = kofiQr
+                                    if (bmp != null) {
                                         Image(
-                                            bitmap = kofiQr,
+                                            bitmap = bmp,
                                             contentDescription = stringResource(R.string.donate_qr_content_desc),
+                                            filterQuality = FilterQuality.None,
                                             modifier = Modifier.size(156.dp)
+                                        )
+                                    } else {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(28.dp),
+                                            strokeWidth = 2.5.dp,
+                                            color = CyanPrimary
                                         )
                                     }
                                 }

@@ -117,9 +117,7 @@ fun DashboardScreen(
     val memoryHealth = (100f - memoryInfo.usedPercentage * 100f).coerceIn(0f, 100f)
     val cpuHealth = (100f - cpuInfo.usagePercentage).coerceIn(0f, 100f)
     val storageHealth = (storageInfo.freePercentage * 100f).coerceIn(0f, 100f)
-    val networkHealth = if (networkInfo.isConnected) {
-        (100f - networkInfo.pingMs.coerceIn(0, 90)).coerceIn(10f, 100f)
-    } else 0f
+    val networkHealth = networkInfo.qualityScore
 
     // Aggregated Score: 35% memory, 25% cpu, 25% storage, 15% network
     val targetHealthScore = (
@@ -337,7 +335,7 @@ fun DashboardScreen(
                             Column {
                                 Text(text = stringResource(R.string.stream_velocity), style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                                 Text(
-                                    text = "${networkInfo.pingMs} ms",
+                                    text = if (networkInfo.pingMs > 0) "${networkInfo.pingMs} ms" else "—",
                                     fontFamily = JetBrainsMonoFontFamily,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,

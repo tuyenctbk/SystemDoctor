@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -157,9 +158,7 @@ fun RealtimeGaugesSection(
             ) {
                 val storageScore = storageInfo.healthScore.toFloat()
                 val memoryLoadPct = (memoryInfo.usedPercentage * 100f).coerceIn(0f, 100f)
-                val networkScore = if (networkInfo.isConnected) {
-                    (100f - networkInfo.pingMs.coerceIn(0, 90)).coerceIn(10f, 100f)
-                } else 0f
+                val networkScore = networkInfo.qualityScore
 
                 GaugeCard(
                     title = stringResource(R.string.storage_health),
@@ -218,7 +217,11 @@ fun RealtimeGaugesSection(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "${networkInfo.pingMs}ms / ${networkInfo.jitterMs}ms",
+                    text = if (networkInfo.pingMs > 0) {
+                        "${networkInfo.pingMs}ms / ${networkInfo.jitterMs}ms"
+                    } else {
+                        "— / —"
+                    },
                     fontFamily = JetBrainsMonoFontFamily,
                     fontSize = 10.sp,
                     color = TextSecondary
@@ -268,17 +271,26 @@ fun GaugeCard(
                 )
 
                 val sweep = (animatedScore / 100f) * 270f
-                drawArc(
-                    brush = Brush.sweepGradient(
-                        listOf(color.copy(alpha = 0.45f), color)
-                    ),
-                    startAngle = 135f,
-                    sweepAngle = sweep.coerceIn(0f, 270f),
-                    useCenter = false,
-                    topLeft = Offset(center.x - radius, center.y - radius),
-                    size = Size(radius * 2f, radius * 2f),
-                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                )
+                if (sweep > 0.5f) {
+                    rotate(degrees = 135f, pivot = center) {
+                        drawArc(
+                            brush = Brush.sweepGradient(
+                                colorStops = arrayOf(
+                                    0f to color.copy(alpha = 0.45f),
+                                    0.75f to color,
+                                    1f to color
+                                ),
+                                center = center
+                            ),
+                            startAngle = 0f,
+                            sweepAngle = sweep.coerceIn(0f, 270f),
+                            useCenter = false,
+                            topLeft = Offset(center.x - radius, center.y - radius),
+                            size = Size(radius * 2f, radius * 2f),
+                            style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                        )
+                    }
+                }
             }
 
             Text(
@@ -460,14 +472,17 @@ fun BentoQuickScanHero(
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = if (scanResult.reclaimableBytes > 0L || scanResult.networkLatencyMs > 0) {
-                                stringResource(
+                            text = when {
+                                scanResult.networkLatencyMs > 0 -> stringResource(
                                     R.string.quick_scan_complete_summary,
                                     com.example.model.formatByteSize(scanResult.reclaimableBytes),
                                     scanResult.networkLatencyMs
                                 )
-                            } else {
-                                stringResource(R.string.scan_report_healthy_desc)
+                                scanResult.reclaimableBytes > 0L -> stringResource(
+                                    R.string.toast_reclaimed_format,
+                                    com.example.model.formatByteSize(scanResult.reclaimableBytes)
+                                )
+                                else -> stringResource(R.string.scan_report_healthy_desc)
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextPrimary,
@@ -476,9 +491,13 @@ fun BentoQuickScanHero(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = stringResource(R.string.scan_report_network_desc),
+                            text = if (scanResult.networkLatencyMs > 0) {
+                                stringResource(R.string.scan_report_network_desc)
+                            } else {
+                                stringResource(R.string.net_tier_offline)
+                            },
                             style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary,
+                            color = if (scanResult.networkLatencyMs > 0) TextSecondary else WarningAmber,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.padding(horizontal = 12.dp)
                         )

@@ -35,7 +35,7 @@
     <string name="gauge_help_storage_title">Depolama Sağlığı</string>
     <string name="gauge_help_storage_desc">Boş flash alanını ve önbellek birikimini izler. Yüksek puan daha sağlıklı boş kapasite demektir.</string>
     <string name="gauge_help_memory_title">Bellek Yükü</string>
-    <string name="gauge_help_memory_desc">Ayrılan RAM yüzdesi. %85 altında kalmak 4K akışta kare atlamalarını önlemeye yardımcı olur.</string>
+    <string name="gauge_help_memory_desc" formatted="false">Ayrılan RAM yüzdesi. %85 altında kalmak 4K akışta kare atlamalarını önlemeye yardımcı olur.</string>
     <string name="gauge_help_network_title">Ağ Kalitesi</string>
     <string name="gauge_help_network_desc">Uç sunuculara karşı ölçülen anlık gecikme kararlılığı ve titreşim indeksi.</string>
     <string name="close_guide">Rehberi kapat</string>
@@ -236,7 +236,7 @@
     <string name="onboarding_desc_diagnostics">CPU sıcaklığı, pil şarjı ve döngü tahmini, yenileme hızı ve HTTP hız göstergelerini API\'lerle ölçün.</string>
     <string name="onboarding_title_hunter">Depolama Analizörü ve Önbellek</string>
     <string name="onboarding_desc_hunter">Büyük dosyaları ve artık önbellek klasörlerini bulun, tek tıkla güvenle alan kazanın.</string>
-    <string name="onboarding_title_ready">%100 Reklamsız ve Daima Gözcü</string>
+    <string name="onboarding_title_ready" formatted="false">%100 Reklamsız ve Daima Gözcü</string>
     <string name="onboarding_desc_ready">İsteğe bağlı zamanlanmış kontroller, depolama veya RAM oynatımı etkilemeden sizi uyarır.</string>
     <string name="onboarding_action_next">İLERİ</string>
     <string name="onboarding_action_back">GERİ</string>
@@ -347,7 +347,7 @@
     <string name="donate_header_action">Gelişimi Destekle</string>
     <string name="supporter_badge_label">AKTİF DESTEKÇİ</string>
     <string name="donate_dialog_title">System Doctor\'a Destek Olun</string>
-    <string name="donate_dialog_subtitle">%100 Bağımsız, Çevrimdışı ve Reklamsız. Gönüllü katkılar güncellemeleri ve TV testlerini finanse eder.</string>
+    <string name="donate_dialog_subtitle" formatted="false">%100 Bağımsız, Çevrimdışı ve Reklamsız. Gönüllü katkılar güncellemeleri ve TV testlerini finanse eder.</string>
     <string name="donate_tab_play">Google Play</string>
     <string name="donate_tab_paypal">PayPal &amp; QR</string>
     <string name="donate_tab_kofi">Ko-fi</string>
@@ -374,12 +374,12 @@
     <string name="donate_kofi_note">Ko-fi üzerinden bağımsız geliştiriciyi destekleyin. TV\'deki QR\'ı tarayın veya tarayıcıda açın.</string>
     <string name="donate_kofi_open">KO-FI AÇ</string>
     <string name="donate_banner_title">TV\'niz daha akıcı çalışıyor mu?</string>
-    <string name="donate_banner_desc">System Doctor %100 reklamsızdır. Bağımsız geliştirmeyi dilediğiniz zaman destekleyin.</string>
+    <string name="donate_banner_desc" formatted="false">System Doctor %100 reklamsızdır. Bağımsız geliştirmeyi dilediğiniz zaman destekleyin.</string>
     <string name="donate_banner_cta">DESTEK OL</string>
     <string name="donate_dismiss">Kapat</string>
     <string name="donate_post_op_prompt">Bugün işinize yaradı mı? Reklamsız kalması için bir kahve ısmarlayın.</string>
     <string name="donate_settings_title">BAĞIMSIZ GELİŞTİRMEYİ DESTEKLE</string>
-    <string name="donate_settings_badge">%100 ÇEVRİMDIŞI &amp; REKLAMSIZ</string>
+    <string name="donate_settings_badge" formatted="false">%100 ÇEVRİMDIŞI &amp; REKLAMSIZ</string>
     <string name="donate_settings_desc">Reklamsız ve takipsiz olarak bağımsız geliştirildi. Google Play, PayPal QR veya Ko-fi seçin.</string>
     <string name="donate_settings_supporter_desc">Aktif Destekçi olduğunuz için teşekkürler! Katkınız Smart TV güncellemelerine doğrudan güç verir.</string>
     <string name="donate_settings_action">BAĞIŞ / BAHŞİŞ</string>
