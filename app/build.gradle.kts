@@ -14,8 +14,8 @@ android {
     applicationId = "com.soloprono.systemdoctor"
     minSdk = 24
     targetSdk = 36
-    versionCode = 14
-    versionName = "2.1.3"
+    versionCode = 15
+    versionName = "2.1.4"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -69,6 +69,8 @@ android {
 }
 
 dependencies {
+    implementation(libs.play.review)
+    implementation(libs.play.review.ktx)
     implementation(libs.play.app.update)
     implementation(libs.play.app.update.ktx)
   implementation(platform(libs.androidx.compose.bom))
